@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StitchTrack — Sign In</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f3f4f6;
+      color: #111827;
+      padding: 1rem;
+    }
+    .card {
+      background: #ffffff;
+      padding: 2rem;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 390px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    }
+    h1 { margin: 0 0 0.25rem; font-size: 1.5rem; }
+    p.sub { margin: 0 0 1.5rem; color: #6b7280; font-size: 0.9rem; }
+    label.field-label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.35rem; }
+    input[type="email"],
+    input[type="password"] {
+      width: 100%;
+      padding: 0.65rem 0.75rem;
+      margin-bottom: 1rem;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    .terms-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.55rem;
+      margin-bottom: 1.15rem;
+      font-size: 0.84rem;
+      color: #374151;
+      line-height: 1.4;
+    }
+    .terms-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin: 0.1rem 0 0;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .terms-row a {
+      color: #111827;
+      font-weight: 600;
+      text-decoration: underline;
+    }
+    button {
+      width: 100%;
+      padding: 0.75rem;
+      background: #111827;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #1f2937; }
+    button:disabled { opacity: 0.65; cursor: not-allowed; }
+    #status {
+      margin-top: 1rem;
+      padding: 0.75rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      display: none;
+    }
+    .error { background: #fee2e2; color: #991b1b; display: block !important; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>StitchTrack</h1>
+    <p class="sub">Tailoring Shop Management System</p>
+
+    <form id="login-form">
+      <label class="field-label" for="email">Email</label>
+      <input type="email" id="email" placeholder="you@example.com" required />
+
+      <label class="field-label" for="password">Password</label>
+      <input type="password" id="password" placeholder="••••••••" required />
+
+      <label class="terms-row" for="accept-terms">
+        <input type="checkbox" id="accept-terms" required />
+        <span>
+          I have read and agree to the
+          <a href="./pages/terms.html" target="_blank" rel="noopener noreferrer">Terms &amp; Conditions</a>.
+        </span>
+      </label>
+
+      <button type="submit" id="login-btn">Sign In</button>
+    </form>
+
+    <div id="status"></div>
+  </div>
+
+  <script type="module">
+    import { auth, db } from "./js/firebase-config.js";
+    import { loginUser, redirectByRole, recordTermsAcceptance } from "./js/auth.js";
+    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const form = document.getElementById("login-form");
+    const statusBox = document.getElementById("status");
+    const loginBtn = document.getElementById("login-btn");
+    const termsCheckbox = document.getElementById("accept-terms");
+
+    // If already signed in and has accepted terms, redirect straight to their role portal
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) return;
+      const userSnap = await getDoc(doc(db, "users", user.uid));
+      if (userSnap.exists()) {
+        const data = userSnap.data();
+        if (data.acceptedTerms) {
+          redirectByRole(data.role);
+        }
+      }
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      statusBox.className = "";
+      statusBox.style.display = "none";
+
+      if (!termsCheckbox.checked) {
+        statusBox.textContent = "Please agree to the Terms & Conditions before signing in.";
+        statusBox.className = "error";
+        return;
+      }
+
+      loginBtn.disabled = true;
+      loginBtn.textContent = "Signing in...";
+
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+
+      try {
+        const profile = await loginUser(email, password);
+        await recordTermsAcceptance(profile.uid);
+        redirectByRole(profile.role);
+      } catch (err) {
+        statusBox.textContent = `Login failed: ${err.message}`;
+        statusBox.className = "error";
+        loginBtn.disabled = false;
+        loginBtn.textContent = "Sign In";
+      }
+    });
+  </script>
+</body>
+</html>

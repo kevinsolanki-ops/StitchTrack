@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StitchTrack — Order Details</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f3f4f6; color: #111827; }
+    header {
+      background: #111827;
+      color: #ffffff;
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    header h1 { margin: 0; font-size: 1.2rem; }
+    .header-right { display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; font-size: 0.88rem; }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 0.55rem 0.95rem;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .btn-primary { background: #111827; color: #ffffff; }
+    .btn-primary:hover { background: #1f2937; }
+    .btn-secondary { background: #e5e7eb; color: #111827; }
+    .btn-secondary:hover { background: #d1d5db; }
+    .btn-danger { background: #ef4444; color: #ffffff; }
+    .btn-danger:hover { background: #dc2626; }
+    .btn-sm { padding: 0.38rem 0.7rem; font-size: 0.82rem; }
+
+    main { max-width: 1120px; margin: 1.5rem auto; padding: 0 1rem 3rem; }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: #ffffff;
+      padding: 1.35rem;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+      margin-bottom: 1.25rem;
+    }
+    .card h2 { margin: 0 0 1rem; font-size: 1.1rem; }
+
+    label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.25rem; color: #374151; }
+    input, select, textarea {
+      width: 100%;
+      padding: 0.55rem 0.65rem;
+      margin-bottom: 0.75rem;
+      border: 1px solid #d1d5db;
+      border-radius: 7px;
+      font-size: 0.9rem;
+    }
+    input:disabled, select:disabled, textarea:disabled {
+      background: #f9fafb;
+      color: #4b5563;
+      cursor: not-allowed;
+    }
+    textarea { min-height: 76px; resize: vertical; }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+    @media (max-width: 600px) {
+      .row-2 { grid-template-columns: 1fr; }
+    }
+
+    .billing-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 0.9rem 1rem;
+      margin-bottom: 0.9rem;
+    }
+    .billing-summary {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .badge-Pending { background: #fef3c7; color: #92400e; }
+    .badge-Cutting { background: #dbeafe; color: #1e40af; }
+    .badge-Stitching { background: #e0e7ff; color: #3730a3; }
+    .badge-Ready { background: #dcfce7; color: #166534; }
+    .badge-Delivered { background: #f3f4f6; color: #374151; }
+
+    .alert {
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      font-size: 0.88rem;
+      display: none;
+    }
+    .alert-ok { background: #dcfce7; color: #166534; display: block; }
+    .alert-err { background: #fee2e2; color: #991b1b; display: block; }
+    .muted { color: #6b7280; font-size: 0.85rem; }
+    .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+    .role-notice {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      padding: 0.7rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      margin-bottom: 1rem;
+      display: none;
+    }
+
+    .qr-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 0.85rem;
+      border: 1px dashed #d1d5db;
+      border-radius: 10px;
+      background: #f9fafb;
+      gap: 0.65rem;
+    }
+    #qr-canvas-wrap {
+      background: #ffffff;
+      padding: 0.65rem;
+      border-radius: 8px;
+      border: 1px solid #e5e7eb;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .qr-code-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem;
+      color: #374151;
+      word-break: break-all;
+      background: #ffffff;
+      padding: 0.4rem 0.55rem;
+      border-radius: 6px;
+      border: 1px solid #e5e7eb;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 id="page-title">StitchTrack — Order Details</h1>
+    <div class="header-right">
+      <span id="user-badge">Verifying account...</span>
+      <button id="logout-btn" class="btn-danger btn-sm">Sign Out</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="top-bar">
+      <button id="back-btn" class="btn-secondary">← Back to Dashboard</button>
+      <div class="actions" id="vendor-top-actions">
+        <button id="print-slip-btn" class="btn-secondary">Print Slip</button>
+        <button id="delete-order-btn" class="btn-danger">Delete Order</button>
+      </div>
+    </div>
+
+    <div id="role-banner" class="role-notice"></div>
+    <div id="global-alert" class="alert"></div>
+
+    <div id="order-content" class="grid-2" style="display:none;">
+      <div>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:1rem; flex-wrap:wrap;">
+            <h2 style="margin:0;"><span id="order-card-heading">Order</span>: <span id="order-num-heading"></span></h2>
+            <span id="order-stage-badge" class="badge badge-Pending">Pending</span>
+          </div>
+
+          <form id="edit-order-form">
+            <div class="row-2">
+              <div id="garment-field-wrap">
+                <label for="edit-garment">Garment Type *</label>
+                <select id="edit-garment" required>
+                  <optgroup label="Shirts & Tops">
+                    <option value="Shirt">Shirt</option>
+                    <option value="T-Shirt / Polo">T-Shirt / Polo</option>
+                    <option value="Kurta">Kurta</option>
+                    <option value="Kameez / Kurti">Kameez / Kurti</option>
+                    <option value="Blouse">Blouse</option>
+                    <option value="Crop Top / Tunic">Crop Top / Tunic</option>
+                  </optgroup>
+                  <optgroup label="Bottoms">
+                    <option value="Trouser / Formal Pant">Trouser / Formal Pant</option>
+                    <option value="Jeans / Chino">Jeans / Chino</option>
+                    <option value="Pyjama / Churidar">Pyjama / Churidar</option>
+                    <option value="Salwar / Patiala">Salwar / Patiala</option>
+                    <option value="Palazzo / Sharara / Gharara">Palazzo / Sharara / Gharara</option>
+                    <option value="Skirt">Skirt</option>
+                    <option value="Lehenga">Lehenga</option>
+                  </optgroup>
+                  <optgroup label="Sets, Suits & Ethnic / Formal Wear">
+                    <option value="Shirt + Trouser Pair">Shirt + Trouser Pair</option>
+                    <option value="Kurta Pyjama">Kurta Pyjama</option>
+                    <option value="Salwar Kameez Set">Salwar Kameez Set</option>
+                    <option value="Lehenga Choli">Lehenga Choli</option>
+                    <option value="2-Piece Suit">2-Piece Suit</option>
+                    <option value="3-Piece Suit">3-Piece Suit</option>
+                    <option value="Blazer / Jacket / Bandhgala">Blazer / Jacket / Bandhgala</option>
+                    <option value="Sherwani">Sherwani</option>
+                    <option value="Gown / Dress">Gown / Dress</option>
+                    <option value="School Uniform Set">School Uniform Set</option>
+                  </optgroup>
+                  <optgroup label="Saree & Alterations">
+                    <option value="Saree Fall & Pico">Saree Fall & Pico</option>
+                    <option value="Alteration / Resize">Alteration / Resize</option>
+                  </optgroup>
+                  <optgroup label="Custom / Other">
+                    <option value="__CUSTOM__">Other (Write Custom Garment Type)...</option>
+                  </optgroup>
+                </select>
+              </div>
+
+              <div>
+                <label for="edit-status">Workflow Stage *</label>
+                <select id="edit-status" required>
+                  <option value="Pending">Pending</option>
+                  <option value="Cutting">Cutting</option>
+                  <option value="Stitching">Stitching</option>
+                  <option value="Ready for Trial">Ready for Trial</option>
+                  <option value="Delivered">Delivered</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="edit-custom-garment-wrap" style="display:none;">
+              <label for="edit-garment-custom">Custom Garment Type *</label>
+              <input type="text" id="edit-garment-custom" placeholder="Enter custom garment type" />
+            </div>
+
+            <div id="date-field-wrap">
+              <label id="date-field-label" for="edit-due">Delivery Due Date *</label>
+              <input type="date" id="edit-due" required />
+            </div>
+
+            <div id="billing-section" class="billing-box">
+              <div class="row-2" style="margin-bottom:0.25rem;">
+                <div>
+                  <label for="edit-total">Total Amount (₹) *</label>
+                  <input type="number" id="edit-total" min="0" step="1" required />
+                </div>
+                <div>
+                  <label for="edit-advance">Total Advance Paid (₹)</label>
+                  <input type="number" id="edit-advance" min="0" step="1" required />
+                </div>
+              </div>
+
+              <div id="payment-quick-actions" class="row-2" style="align-items:end; margin-bottom:0.5rem;">
+                <div>
+                  <label for="add-payment-amount">Quick Add Extra Payment (₹)</label>
+                  <input type="number" id="add-payment-amount" min="1" step="1" placeholder="e.g., 200" />
+                </div>
+                <div style="margin-bottom:0.75rem;">
+                  <button type="button" id="apply-payment-btn" class="btn-secondary" style="width:100%;">
+                    + Add to Paid Amount
+                  </button>
+                </div>
+              </div>
+
+              <div class="billing-summary">
+                <span>Balance Due: <strong id="live-balance-text" style="color:#b91c1c;">₹0</strong></span>
+                <button type="button" id="settle-full-btn" class="btn-secondary btn-sm">Mark Full Paid</button>
+              </div>
+            </div>
+
+            <label for="edit-notes">Fabric, Fitting & Style Instructions</label>
+            <textarea id="edit-notes" placeholder="Cutting, stitching, collar, cuff, lining, or trial notes..."></textarea>
+
+            <button type="submit" id="save-order-btn" class="btn-primary" style="width:100%;">Save All Order Changes</button>
+          </form>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2>Order QR Pass</h2>
+          <div class="qr-box">
+            <div id="qr-canvas-wrap"></div>
+            <div class="muted" id="qr-caption">Scan to open this order link</div>
+            <div class="qr-code-text" id="qr-url-text"></div>
+            <div class="actions">
+              <button type="button" id="download-qr-btn" class="btn-secondary btn-sm">Download QR PNG</button>
+              <button type="button" id="copy-qr-btn" class="btn-secondary btn-sm">Copy Link</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Customer Profile</h2>
+          <div id="cust-details-box" class="muted">Loading customer...</div>
+        </div>
+
+        <div class="card">
+          <h2>Saved Measurements (Read-Only Reference)</h2>
+          <div id="cust-measures-box" class="muted">Loading measurements...</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" referrerpolicy="no-referrer"></script>
+  <script type="module" src="../js/order-details.js"></script>
+</body>
+</html>

@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StitchTrack — Vendor Dashboard</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f3f4f6; color: #111827; }
+    header {
+      background: #111827;
+      color: #ffffff;
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    .header-right { display: flex; align-items: center; gap: 1rem; font-size: 0.9rem; flex-wrap: wrap; }
+    .shop-contact { color: #d1d5db; font-size: 0.82rem; }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 0.55rem 0.95rem;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .btn-primary { background: #111827; color: #ffffff; }
+    .btn-primary:hover { background: #1f2937; }
+    .btn-secondary { background: #e5e7eb; color: #111827; }
+    .btn-secondary:hover { background: #d1d5db; }
+    .btn-danger { background: #ef4444; color: #ffffff; }
+    .btn-danger:hover { background: #dc2626; }
+    .btn-sm { padding: 0.35rem 0.65rem; font-size: 0.8rem; }
+
+    main { max-width: 1240px; margin: 1.5rem auto; padding: 0 1rem 3rem; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .stat-card {
+      background: #ffffff;
+      padding: 1.15rem 1.25rem;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+    .stat-label { font-size: 0.82rem; color: #6b7280; font-weight: 600; text-transform: uppercase; }
+    .stat-value { font-size: 1.65rem; font-weight: 700; margin-top: 0.35rem; }
+    .stat-warn { color: #b91c1c; }
+
+    .tabs { display: flex; gap: 0.5rem; margin-bottom: 1.25rem; }
+    .tab-btn {
+      background: #e5e7eb;
+      color: #374151;
+      padding: 0.65rem 1.2rem;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+    .tab-btn.active { background: #111827; color: #ffffff; }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 430px 1fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: #ffffff;
+      padding: 1.35rem;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+    .card h2 { margin: 0 0 1rem; font-size: 1.1rem; }
+    .section-subtitle {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #374151;
+      text-transform: uppercase;
+      margin: 0.9rem 0 0.45rem;
+      border-bottom: 1px solid #e5e7eb;
+      padding-bottom: 0.25rem;
+    }
+
+    label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.25rem; color: #374151; }
+    input, select, textarea {
+      width: 100%;
+      padding: 0.55rem 0.65rem;
+      margin-bottom: 0.7rem;
+      border: 1px solid #d1d5db;
+      border-radius: 7px;
+      font-size: 0.9rem;
+    }
+    textarea { resize: vertical; min-height: 56px; }
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+    }
+    .mini-grid input { margin-bottom: 0.4rem; padding: 0.45rem 0.5rem; font-size: 0.84rem; }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+    .toolbar input, .toolbar select { width: auto; min-width: 175px; margin-bottom: 0; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 0.7rem 0.6rem; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+    th { background: #f9fafb; font-weight: 700; color: #374151; }
+
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .badge-Pending { background: #fef3c7; color: #92400e; }
+    .badge-Cutting { background: #dbeafe; color: #1e40af; }
+    .badge-Stitching { background: #e0e7ff; color: #3730a3; }
+    .badge-Ready { background: #dcfce7; color: #166534; }
+    .badge-Delivered { background: #f3f4f6; color: #374151; }
+    .cat-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.12rem 0.45rem;
+      border-radius: 6px;
+      background: #eef2ff;
+      color: #3730a3;
+      margin-left: 0.35rem;
+    }
+
+    .alert {
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      font-size: 0.88rem;
+      display: none;
+    }
+    .alert-ok { background: #dcfce7; color: #166534; display: block; }
+    .alert-err { background: #fee2e2; color: #991b1b; display: block; }
+    .muted { color: #6b7280; font-size: 0.82rem; }
+    .actions { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>StitchTrack — Vendor Portal</h1>
+    <div class="header-right">
+      <span id="vendor-supervisor-contact" class="shop-contact">Supervisor Contact: —</span>
+      <button id="vendor-scan-qr-btn" class="btn-secondary btn-sm">Scan Order QR</button>
+      <span id="vendor-name">Loading...</span>
+      <button id="logout-btn" class="btn-danger btn-sm">Sign Out</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="global-alert" class="alert"></div>
+
+    <!-- KPI Summary -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Active Orders</div>
+        <div class="stat-value" id="stat-active">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Due Today / Overdue</div>
+        <div class="stat-value stat-warn" id="stat-urgent">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Ready for Trial</div>
+        <div class="stat-value" id="stat-trial">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Pending Balance</div>
+        <div class="stat-value" id="stat-balance">₹0</div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="orders-panel">Orders & Workflow</button>
+      <button class="tab-btn" data-tab="customers-panel">Customers & Measurements</button>
+    </div>
+
+    <!-- ORDERS PANEL -->
+    <section id="orders-panel" class="panel active">
+      <div class="two-col">
+        <div class="card">
+          <h2>New Tailoring Order</h2>
+          <form id="order-form">
+            <label for="order-customer-search">Quick Search Customer (Type Name / Phone)</label>
+            <input
+              type="text"
+              id="order-customer-search"
+              placeholder="Type e.g. kev to filter matching customers..."
+              autocomplete="off"
+            />
+
+            <label for="order-customer">Customer *</label>
+            <select id="order-customer" required>
+              <option value="">-- Select Customer --</option>
+            </select>
+
+            <label for="order-garment">Garment Type *</label>
+            <select id="order-garment" required>
+              <optgroup label="Shirts & Tops">
+                <option value="Shirt">Shirt</option>
+                <option value="T-Shirt / Polo">T-Shirt / Polo</option>
+                <option value="Kurta">Kurta</option>
+                <option value="Kameez / Kurti">Kameez / Kurti</option>
+                <option value="Blouse">Blouse</option>
+                <option value="Crop Top / Tunic">Crop Top / Tunic</option>
+              </optgroup>
+              <optgroup label="Bottoms">
+                <option value="Trouser / Formal Pant">Trouser / Formal Pant</option>
+                <option value="Jeans / Chino">Jeans / Chino</option>
+                <option value="Pyjama / Churidar">Pyjama / Churidar</option>
+                <option value="Salwar / Patiala">Salwar / Patiala</option>
+                <option value="Palazzo / Sharara / Gharara">Palazzo / Sharara / Gharara</option>
+                <option value="Skirt">Skirt</option>
+                <option value="Lehenga">Lehenga</option>
+              </optgroup>
+              <optgroup label="Sets, Suits & Ethnic / Formal Wear">
+                <option value="Shirt + Trouser Pair">Shirt + Trouser Pair</option>
+                <option value="Kurta Pyjama">Kurta Pyjama</option>
+                <option value="Salwar Kameez Set">Salwar Kameez Set</option>
+                <option value="Lehenga Choli">Lehenga Choli</option>
+                <option value="2-Piece Suit">2-Piece Suit</option>
+                <option value="3-Piece Suit">3-Piece Suit</option>
+                <option value="Blazer / Jacket / Bandhgala">Blazer / Jacket / Bandhgala</option>
+                <option value="Sherwani">Sherwani</option>
+                <option value="Gown / Dress">Gown / Dress</option>
+                <option value="School Uniform Set">School Uniform Set</option>
+              </optgroup>
+              <optgroup label="Saree & Alterations">
+                <option value="Saree Fall & Pico">Saree Fall & Pico</option>
+                <option value="Alteration / Resize">Alteration / Resize</option>
+              </optgroup>
+              <optgroup label="Custom / Other">
+                <option value="__CUSTOM__">Other (Write Custom Garment Type)...</option>
+              </optgroup>
+            </select>
+
+            <div id="custom-garment-wrap" style="display:none;">
+              <label for="order-garment-custom">Custom Garment Type *</label>
+              <input
+                type="text"
+                id="order-garment-custom"
+                placeholder="Type any garment name (e.g., Nehru Jacket, Dhoti, Nightsuit)"
+              />
+            </div>
+
+            <label for="order-due">Delivery Due Date *</label>
+            <input type="date" id="order-due" required />
+
+            <div class="mini-grid" style="grid-template-columns: 1fr 1fr;">
+              <div>
+                <label for="order-total">Total Amount (₹) *</label>
+                <input type="number" id="order-total" min="0" step="1" placeholder="1200" required />
+              </div>
+              <div>
+                <label for="order-advance">Advance Paid (₹)</label>
+                <input type="number" id="order-advance" min="0" step="1" value="0" />
+              </div>
+            </div>
+
+            <label for="order-notes">Fabric, Fitting & Style Instructions</label>
+            <textarea id="order-notes" placeholder="e.g., Cutaway collar, French cuff, princess cut blouse, fabric code #42"></textarea>
+
+            <button type="submit" class="btn-primary" style="width:100%;">Create Order</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="toolbar">
+            <h2 style="margin:0;">Order Book</h2>
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+              <input type="text" id="order-search" placeholder="Search order # or customer..." />
+              <select id="order-filter-status">
+                <option value="ALL">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="Cutting">Cutting</option>
+                <option value="Stitching">Stitching</option>
+                <option value="Ready for Trial">Ready for Trial</option>
+                <option value="Delivered">Delivered</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Order</th>
+                  <th>Customer</th>
+                  <th>Garment & Due</th>
+                  <th>Billing</th>
+                  <th>Stage</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="orders-tbody">
+                <tr><td colspan="6" class="muted">Loading orders...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CUSTOMERS PANEL -->
+    <section id="customers-panel" class="panel">
+      <div class="two-col">
+        <div class="card">
+          <h2 id="cust-form-title">Add Customer & Measurements</h2>
+          <form id="customer-form">
+            <input type="hidden" id="edit-customer-id" />
+
+            <label for="cust-name">Full Name *</label>
+            <input type="text" id="cust-name" placeholder="e.g., Rajesh Sharma / Priya Nair / Aarav" required />
+
+            <div class="mini-grid" style="grid-template-columns: 1fr 140px;">
+              <div>
+                <label for="cust-phone">Phone Number *</label>
+                <input type="tel" id="cust-phone" placeholder="e.g., 9876543210" required />
+              </div>
+              <div>
+                <label for="cust-category">Category</label>
+                <select id="cust-category">
+                  <option value="Men">Men</option>
+                  <option value="Women">Women</option>
+                  <option value="Boys">Boys</option>
+                  <option value="Girls">Girls</option>
+                </select>
+              </div>
+            </div>
+
+            <label for="cust-address">Address / City</label>
+            <input type="text" id="cust-address" placeholder="Optional" />
+
+            <div class="section-subtitle">Shirt / Top Measurements (inches)</div>
+            <div class="mini-grid">
+              <input type="text" id="m-shirt-chest" placeholder="Chest" />
+              <input type="text" id="m-shirt-waist" placeholder="Waist" />
+              <input type="text" id="m-shirt-shoulder" placeholder="Shoulder" />
+              <input type="text" id="m-shirt-sleeve" placeholder="Sleeve Len" />
+              <input type="text" id="m-shirt-length" placeholder="Length" />
+              <input type="text" id="m-shirt-collar" placeholder="Collar / Neck" />
+            </div>
+
+            <div class="section-subtitle">Trouser / Pant / Pyjama Measurements (inches)</div>
+            <div class="mini-grid">
+              <input type="text" id="m-trouser-waist" placeholder="Waist" />
+              <input type="text" id="m-trouser-hip" placeholder="Hip" />
+              <input type="text" id="m-trouser-length" placeholder="Length" />
+              <input type="text" id="m-trouser-inseam" placeholder="Inseam" />
+              <input type="text" id="m-trouser-thigh" placeholder="Thigh" />
+              <input type="text" id="m-trouser-bottom" placeholder="Bottom / Ankle" />
+            </div>
+
+            <div class="section-subtitle">Kurta / Ethnic Top Measurements (inches)</div>
+            <div class="mini-grid">
+              <input type="text" id="m-kurta-chest" placeholder="Chest" />
+              <input type="text" id="m-kurta-waist" placeholder="Waist" />
+              <input type="text" id="m-kurta-length" placeholder="Length" />
+              <input type="text" id="m-kurta-sleeve" placeholder="Sleeve Len" />
+              <input type="text" id="m-kurta-shoulder" placeholder="Shoulder" />
+            </div>
+
+            <div class="section-subtitle">Blouse Measurements — Women & Girls (inches)</div>
+            <div class="mini-grid">
+              <input type="text" id="m-blouse-bust" placeholder="Bust" />
+              <input type="text" id="m-blouse-underbust" placeholder="Underbust" />
+              <input type="text" id="m-blouse-shoulder" placeholder="Shoulder" />
+              <input type="text" id="m-blouse-frontNeck" placeholder="Front Neck" />
+              <input type="text" id="m-blouse-backNeck" placeholder="Back Neck" />
+              <input type="text" id="m-blouse-sleeve" placeholder="Sleeve Len" />
+              <input type="text" id="m-blouse-armhole" placeholder="Armhole" />
+              <input type="text" id="m-blouse-length" placeholder="Blouse Len" />
+            </div>
+
+            <div class="section-subtitle">Suit / Kameez / Gown Measurements (inches)</div>
+            <div class="mini-grid">
+              <input type="text" id="m-suit-bust" placeholder="Bust / Chest" />
+              <input type="text" id="m-suit-waist" placeholder="Waist" />
+              <input type="text" id="m-suit-hip" placeholder="Hip" />
+              <input type="text" id="m-suit-shoulder" placeholder="Shoulder" />
+              <input type="text" id="m-suit-sleeve" placeholder="Sleeve Len" />
+              <input type="text" id="m-suit-length" placeholder="Full / Kameez Len" />
+              <input type="text" id="m-suit-frontNeck" placeholder="Front Neck" />
+              <input type="text" id="m-suit-backNeck" placeholder="Back Neck" />
+              <input type="text" id="m-suit-slit" placeholder="Slit (Chak)" />
+            </div>
+
+            <div class="section-subtitle">Salwar / Palazzo / Skirt / Lehenga (inches)</div>
+            <div class="mini-grid">
+              <input type="text" id="m-bottom-waist" placeholder="Waist" />
+              <input type="text" id="m-bottom-hip" placeholder="Hip" />
+              <input type="text" id="m-bottom-length" placeholder="Length" />
+              <input type="text" id="m-bottom-opening" placeholder="Bottom / Flare" />
+            </div>
+
+            <div class="section-subtitle">Blazer / Jacket / Sherwani (inches)</div>
+            <div class="mini-grid">
+              <input type="text" id="m-outer-chest" placeholder="Chest" />
+              <input type="text" id="m-outer-waist" placeholder="Waist" />
+              <input type="text" id="m-outer-shoulder" placeholder="Shoulder" />
+              <input type="text" id="m-outer-sleeve" placeholder="Sleeve Len" />
+              <input type="text" id="m-outer-length" placeholder="Length" />
+            </div>
+
+            <label for="m-notes" style="margin-top:0.5rem;">Body Posture, Fit & Style Notes</label>
+            <textarea id="m-notes" placeholder="e.g., Sloping left shoulder, padded blouse cups, slim/comfort fit"></textarea>
+
+            <div style="display:flex; gap:0.5rem;">
+              <button type="submit" class="btn-primary" id="cust-submit-btn" style="flex:1;">Save Customer</button>
+              <button type="button" class="btn-secondary" id="cust-cancel-btn" style="display:none;">Cancel</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="toolbar">
+            <h2 style="margin:0;">Customer Directory</h2>
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+              <select id="customer-filter-category">
+                <option value="ALL">All Categories</option>
+                <option value="Men">Men</option>
+                <option value="Women">Women</option>
+                <option value="Boys">Boys</option>
+                <option value="Girls">Girls</option>
+              </select>
+              <input type="text" id="customer-search" placeholder="Search name or phone..." />
+            </div>
+          </div>
+
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Customer</th>
+                  <th>Saved Measurements</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="customers-tbody">
+                <tr><td colspan="3" class="muted">Loading customers...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script type="module" src="../js/vendor-dashboard.js"></script>
+</body>
+</html>
