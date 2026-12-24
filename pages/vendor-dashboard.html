@@ -38,6 +38,57 @@
 
     main { max-width: 1240px; margin: 1.5rem auto; padding: 0 1rem 3rem; }
 
+    .shop-card {
+      background: #ffffff;
+      padding: 1.25rem 1.35rem;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+      margin-bottom: 1.25rem;
+      border: 1px solid #e5e7eb;
+    }
+    .shop-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    .shop-kicker {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #6b7280;
+    }
+    .shop-title { margin: 0.15rem 0 0; font-size: 1.2rem; }
+    .shop-rename-form { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+    .shop-rename-form input { width: 230px; margin-bottom: 0; }
+    .invite-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 0.9rem;
+    }
+    .invite-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 0.9rem;
+    }
+    .invite-label-vendor { font-size: 0.78rem; font-weight: 700; color: #b45309; }
+    .invite-label-sup { font-size: 0.78rem; font-weight: 700; color: #0f766e; }
+    .invite-row { display: flex; align-items: center; gap: 0.45rem; margin-top: 0.35rem; }
+    .invite-code {
+      flex: 1;
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 0.38rem 0.55rem;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #111827;
+    }
+
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -136,7 +187,7 @@
     .badge-Cutting { background: #dbeafe; color: #1e40af; }
     .badge-Stitching { background: #e0e7ff; color: #3730a3; }
     .badge-Ready { background: #dcfce7; color: #166534; }
-    .badge-Delivered { background: #f3f4f6; color: #374151; }
+    .badge-Delivered { background: #f3f4f6; color: #3730a3; }
     .cat-tag {
       display: inline-block;
       font-size: 0.72rem;
@@ -174,6 +225,43 @@
 
   <main>
     <div id="global-alert" class="alert"></div>
+
+    <!-- Shop Profile & Invite Codes -->
+    <section id="shop-settings-card" class="shop-card">
+      <div class="shop-top">
+        <div>
+          <div class="shop-kicker">Shop Profile &amp; Invite Codes</div>
+          <h2 id="shop-name-display" class="shop-title">Loading shop...</h2>
+          <div id="shop-owner-meta" class="muted"></div>
+        </div>
+        <form id="shop-rename-form" class="shop-rename-form">
+          <input type="text" id="shop-name-input" placeholder="Update shop name" required />
+          <button type="submit" id="shop-rename-btn" class="btn-primary btn-sm">Save Name</button>
+        </form>
+      </div>
+
+      <div class="invite-grid">
+        <div class="invite-box">
+          <div class="invite-label-vendor">Co-Vendor Invite Code</div>
+          <div class="invite-row">
+            <code id="vendor-invite-code" class="invite-code">—</code>
+            <button type="button" id="copy-vendor-code" class="btn-secondary btn-sm">Copy</button>
+            <button type="button" id="rotate-vendor-code" class="btn-primary btn-sm">Rotate</button>
+          </div>
+        </div>
+
+        <div class="invite-box">
+          <div class="invite-label-sup">Supervisor Invite Code</div>
+          <div class="invite-row">
+            <code id="supervisor-invite-code" class="invite-code">—</code>
+            <button type="button" id="copy-supervisor-code" class="btn-secondary btn-sm">Copy</button>
+            <button type="button" id="rotate-supervisor-code" class="btn-primary btn-sm">Rotate</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="shop-status" class="muted" style="margin-top:0.65rem;"></div>
+    </section>
 
     <!-- KPI Summary -->
     <div class="stats-grid">

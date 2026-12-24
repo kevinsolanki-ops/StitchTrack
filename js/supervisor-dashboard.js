@@ -2,6 +2,7 @@
 import { requireAuth, logoutUser } from "./auth.js";
 import { db } from "./firebase-config.js";
 import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getShopById } from "./shops.js";
 import {
   ORDER_STATUSES,
   getOrders,
@@ -31,6 +32,24 @@ function formatDateDDMMYYYY(isoDate) {
   return `${day}-${month}-${year}`;
 }
 
+async function loadShopBadge(profile) {
+  const badgeEl = document.getElementById("shop-name-badge");
+  if (!badgeEl) return;
+
+  if (!profile?.shopId) {
+    badgeEl.textContent = profile?.shopName ? `Shop: ${profile.shopName}` : "Shop: Unlinked";
+    return;
+  }
+
+  try {
+    const shop = await getShopById(profile.shopId);
+    const name = shop?.name || profile?.shopName || "Unknown Shop";
+    badgeEl.textContent = `Shop: ${name}`;
+  } catch {
+    badgeEl.textContent = profile?.shopName ? `Shop: ${profile.shopName}` : "Shop: Unavailable";
+  }
+}
+
 async function loadContactByRole(role, targetElId, prefixLabel) {
   const el = document.getElementById(targetElId);
   if (!el) return;
@@ -56,6 +75,7 @@ requireAuth(ALLOWED_ROLES, async (profile) => {
   const roleLabel = profile.role ? ` (${profile.role})` : "";
   document.getElementById("supervisor-name").textContent = `${profile.name || "Supervisor"}${roleLabel}`;
   await Promise.all([
+    loadShopBadge(profile),
     loadContactByRole("vendor", "vendor-contact", "Shop Contact"),
     loadFloorQueue()
   ]);

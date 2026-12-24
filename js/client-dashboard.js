@@ -2,6 +2,7 @@
 import { requireAuth, logoutUser } from "./auth.js";
 import { db } from "./firebase-config.js";
 import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getShopById } from "./shops.js";
 import { getOrders } from "./orders.js";
 
 const ALLOWED_ROLES = ["client"];
@@ -26,6 +27,28 @@ function formatDateDDMMYYYY(isoDate) {
   if (parts.length !== 3) return isoDate;
   const [year, month, day] = parts;
   return `${day}-${month}-${year}`;
+}
+
+async function loadShopBadge(profile, matchedOrders = []) {
+  const badgeEl = document.getElementById("shop-name-badge");
+  if (!badgeEl) return;
+
+  const orderWithShop = matchedOrders.find((o) => o.shopId || o.shopName);
+  const shopId = profile?.shopId || orderWithShop?.shopId || "";
+  const fallbackName = profile?.shopName || orderWithShop?.shopName || "";
+
+  if (!shopId) {
+    badgeEl.textContent = fallbackName ? `Shop: ${fallbackName}` : "Shop: StitchTrack";
+    return;
+  }
+
+  try {
+    const shop = await getShopById(shopId);
+    const name = shop?.name || fallbackName || "StitchTrack";
+    badgeEl.textContent = `Shop: ${name}`;
+  } catch {
+    badgeEl.textContent = fallbackName ? `Shop: ${fallbackName}` : "Shop: StitchTrack";
+  }
 }
 
 async function loadContactByRole(role, targetElId, prefixLabel) {
@@ -55,6 +78,7 @@ requireAuth(ALLOWED_ROLES, async (profile) => {
   const roleLabel = profile.role ? ` (${profile.role})` : "";
   document.getElementById("client-name").textContent = `${profile.name || "Customer"}${roleLabel}`;
   await Promise.all([
+    loadShopBadge(profile),
     loadContactByRole("vendor", "client-shop-contact", "Shop Contact"),
     loadClientOrders(profile)
   ]);
@@ -81,6 +105,7 @@ async function loadClientOrders(profile = null) {
   try {
     const allOrders = await getOrders();
     clientOrdersCache = filterOrdersForProfile(allOrders, profile);
+    await loadShopBadge(profile, clientOrdersCache);
     updateClientStats();
     renderClientOrders();
   } catch (err) {

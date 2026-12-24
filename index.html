@@ -3,121 +3,643 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StitchTrack — Sign In</title>
+  <link rel="icon" href="data:," />
+  <title>StitchTrack — Tailoring Order & Shop Management</title>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0f172a;
+      --primary-hover: #1e293b;
+      --accent: #2563eb;
+      --customer: #2563eb;
+      --supervisor: #0d9488;
+      --vendor: #d97706;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in { animation: fadeUp 0.55s ease-out both; }
+    .delay-1 { animation-delay: 0.08s; }
+    .delay-2 { animation-delay: 0.16s; }
+    .delay-3 { animation-delay: 0.24s; }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0.9rem 1.25rem;
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .brand {
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      font-size: 0.92rem;
+      font-weight: 500;
+    }
+    .nav-links a { color: var(--muted); text-decoration: none; }
+    .nav-links a:hover { color: var(--text); }
+
+    .hero-wrapper {
+      position: relative;
+      background:
+        linear-gradient(180deg, rgba(15, 23, 42, 0.78) 0%, rgba(15, 23, 42, 0.88) 100%),
+        url("https://images.unsplash.com/photo-1556905055-8f358a7a47b2?auto=format&fit=crop&w=1600&q=80")
+        center/cover no-repeat;
+      color: #ffffff;
+      padding: 4.5rem 0 4rem;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 1.25rem; }
+    .hero { text-align: center; }
+    .pill {
+      display: inline-block;
+      padding: 0.3rem 0.85rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #e0e7ff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+    .hero h1 {
+      margin: 0 auto 1rem;
+      max-width: 720px;
+      font-size: clamp(2rem, 4.5vw, 3.1rem);
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+    }
+    .hero p { margin: 0 auto; max-width: 600px; color: #cbd5e1; font-size: 1.05rem; }
+
+    .portals-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.25rem;
+      margin: 2.5rem 0 0;
+    }
+    .portal-card {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.75rem 1.5rem;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+    }
+    .portal-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; }
+    .portal-card.customer::before { background: var(--customer); }
+    .portal-card.supervisor::before { background: var(--supervisor); }
+    .portal-card.vendor::before { background: var(--vendor); }
+    .portal-card:hover { transform: translateY(-5px); box-shadow: 0 18px 36px rgba(0, 0, 0, 0.24); }
+    .portal-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+    .portal-icon { width: 40px; height: 40px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; }
+    .customer .portal-icon { background: #eff6ff; color: var(--customer); }
+    .supervisor .portal-icon { background: #f0fdfa; color: var(--supervisor); }
+    .vendor .portal-icon { background: #fffbeb; color: var(--vendor); }
+    .portal-badge { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .customer .portal-badge { color: var(--customer); }
+    .supervisor .portal-badge { color: var(--supervisor); }
+    .vendor .portal-badge { color: var(--vendor); }
+    .portal-card h2 { margin: 0.2rem 0 0; font-size: 1.25rem; }
+    .portal-card p { margin: 0; font-size: 0.9rem; color: var(--muted); flex: 1; }
+    .portal-cta { margin-top: 0.5rem; font-size: 0.88rem; font-weight: 600; color: var(--text); }
+
+    .section { padding: 4rem 0; border-top: 1px solid var(--border); }
+    .section h2 { margin: 0 0 0.5rem; font-size: 1.75rem; letter-spacing: -0.02em; text-align: center; }
+    .section-sub { margin: 0 auto 2.25rem; max-width: 560px; text-align: center; color: var(--muted); font-size: 0.96rem; }
+    .steps-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+    .step-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; }
+    .step-num { width: 28px; height: 28px; border-radius: 8px; background: var(--primary); color: #fff; font-size: 0.82rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 0.75rem; }
+    .step-box h3 { margin: 0 0 0.35rem; font-size: 1.02rem; }
+    .step-box p { margin: 0; font-size: 0.88rem; color: var(--muted); }
+
+    .about-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 2.5rem; align-items: center; }
+    .about-photo { width: 100%; height: 300px; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--border); }
+    .about-text h2 { text-align: left; margin-bottom: 0.75rem; }
+    .about-text p { margin: 0 0 1rem; color: var(--muted); font-size: 0.98rem; line-height: 1.65; }
+
+    footer { border-top: 1px solid var(--border); padding: 1.75rem 1.25rem; text-align: center; font-size: 0.85rem; color: var(--muted); background: var(--surface); }
+    footer a { color: var(--text); text-decoration: underline; }
+
+    /* Auth Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.56);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
       justify-content: center;
-      background: #f3f4f6;
-      color: #111827;
       padding: 1rem;
+      z-index: 100;
     }
-    .card {
-      background: #ffffff;
-      padding: 2rem;
-      border-radius: 12px;
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: 16px;
       width: 100%;
-      max-width: 390px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      max-width: 420px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 1.75rem;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2);
+      position: relative;
+      animation: fadeUp 0.22s ease-out both;
     }
-    h1 { margin: 0 0 0.25rem; font-size: 1.5rem; }
-    p.sub { margin: 0 0 1.5rem; color: #6b7280; font-size: 0.9rem; }
-    label.field-label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.35rem; }
-    input[type="email"],
+    .modal-close {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      border: none;
+      background: transparent;
+      font-size: 1.35rem;
+      line-height: 1;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .modal h3 { margin: 0 0 0.2rem; font-size: 1.35rem; }
+    .modal-sub { margin: 0 0 1rem; font-size: 0.88rem; color: var(--muted); }
+
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem;
+      background: #f1f5f9;
+      padding: 0.25rem;
+      border-radius: 10px;
+      margin-bottom: 1.1rem;
+    }
+    .mode-tab {
+      border: none;
+      background: transparent;
+      padding: 0.5rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .mode-tab.active { background: #ffffff; color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+    label.field-label { display: block; font-size: 0.84rem; font-weight: 600; margin-bottom: 0.3rem; }
+    input[type="text"],
     input[type="password"] {
       width: 100%;
       padding: 0.65rem 0.75rem;
-      margin-bottom: 1rem;
-      border: 1px solid #d1d5db;
+      margin-bottom: 0.5rem;
+      border: 1px solid #cbd5e1;
       border-radius: 8px;
-      font-size: 0.95rem;
+      font-size: 0.94rem;
     }
-    .terms-row {
-      display: flex;
-      align-items: flex-start;
-      gap: 0.55rem;
-      margin-bottom: 1.15rem;
-      font-size: 0.84rem;
-      color: #374151;
-      line-height: 1.4;
+    .field-hint {
+      margin: 0 0 0.85rem;
+      font-size: 0.76rem;
+      color: var(--muted);
     }
-    .terms-row input[type="checkbox"] {
-      width: 16px;
-      height: 16px;
-      margin: 0.1rem 0 0;
-      flex-shrink: 0;
-      cursor: pointer;
-    }
-    .terms-row a {
-      color: #111827;
-      font-weight: 600;
-      text-decoration: underline;
-    }
-    button {
+    .terms-row { display: flex; align-items: flex-start; gap: 0.5rem; margin-bottom: 1rem; font-size: 0.82rem; color: #334155; line-height: 1.4; }
+    .terms-row input[type="checkbox"] { width: 16px; height: 16px; margin: 0.1rem 0 0; flex-shrink: 0; cursor: pointer; }
+    .terms-row a { color: var(--text); font-weight: 600; text-decoration: underline; }
+
+    .btn-primary {
       width: 100%;
-      padding: 0.75rem;
-      background: #111827;
-      color: #ffffff;
+      padding: 0.72rem;
+      background: var(--primary);
+      color: #fff;
       border: none;
       border-radius: 8px;
-      font-size: 0.95rem;
+      font-size: 0.94rem;
       font-weight: 600;
       cursor: pointer;
     }
-    button:hover { background: #1f2937; }
-    button:disabled { opacity: 0.65; cursor: not-allowed; }
-    #status {
-      margin-top: 1rem;
-      padding: 0.75rem;
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .divider { display: flex; align-items: center; gap: 0.6rem; margin: 1rem 0; font-size: 0.78rem; color: var(--muted); }
+    .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+    .btn-google {
+      width: 100%;
+      padding: 0.68rem;
+      background: #fff;
+      color: var(--text);
+      border: 1px solid #cbd5e1;
       border-radius: 8px;
-      font-size: 0.88rem;
-      display: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
     }
+    .btn-google:hover { background: #f8fafc; }
+
+    #status { margin-top: 0.9rem; padding: 0.7rem; border-radius: 8px; font-size: 0.85rem; display: none; }
     .error { background: #fee2e2; color: #991b1b; display: block !important; }
+    .info { background: #eff6ff; color: #1e40af; display: block !important; }
+
+    @media (max-width: 820px) {
+      .portals-grid, .steps-grid, .about-grid { grid-template-columns: 1fr; }
+      .about-photo { height: 220px; }
+      .about-text h2 { text-align: center; }
+      .nav-links { gap: 0.9rem; font-size: 0.86rem; }
+      .hero-wrapper { padding: 3rem 0 2.75rem; }
+    }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>StitchTrack</h1>
-    <p class="sub">Tailoring Shop Management System</p>
+  <header>
+    <div class="nav">
+      <a class="brand" href="#home"><span class="brand-dot"></span> StitchTrack</a>
+      <nav class="nav-links">
+        <a href="#home">Home</a>
+        <a href="#how-it-works">How it Works</a>
+        <a href="#about">About Us</a>
+      </nav>
+    </div>
+  </header>
 
-    <form id="login-form">
-      <label class="field-label" for="email">Email</label>
-      <input type="email" id="email" placeholder="you@example.com" required />
+  <main>
+    <section id="home" class="hero-wrapper">
+      <div class="container hero">
+        <span class="pill animate-in">Smart Tailoring Order Management</span>
+        <h1 class="animate-in delay-1">Track every stitch, slip, and delivery in one place.</h1>
+        <p class="animate-in delay-2">
+          Choose your portal below to manage customer orders, scan QR order slips, and monitor workshop progress in real time.
+        </p>
 
-      <label class="field-label" for="password">Password</label>
-      <input type="password" id="password" placeholder="••••••••" required />
+        <div class="portals-grid">
+          <div class="portal-card customer animate-in delay-1" data-role="client" role="button" tabindex="0">
+            <div class="portal-top">
+              <span class="portal-badge">Customer Portal</span>
+              <span class="portal-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              </span>
+            </div>
+            <h2>Customer</h2>
+            <p>Sign up or sign in with email or customer ID to track orders and balances.</p>
+            <span class="portal-cta">Open Customer Portal →</span>
+          </div>
 
-      <label class="terms-row" for="accept-terms">
-        <input type="checkbox" id="accept-terms" required />
-        <span>
-          I have read and agree to the
-          <a href="./pages/terms.html" target="_blank" rel="noopener noreferrer">Terms &amp; Conditions</a>.
-        </span>
-      </label>
+          <div class="portal-card supervisor animate-in delay-2" data-role="supervisor" role="button" tabindex="0">
+            <div class="portal-top">
+              <span class="portal-badge">Staff Portal</span>
+              <span class="portal-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect><path d="M14 14h3v3h-3z"></path><path d="M20 14v7h-7"></path></svg>
+              </span>
+            </div>
+            <h2>Supervisor</h2>
+            <p>Join your shop with the supervisor invite code, or sign in to scan QR slips.</p>
+            <span class="portal-cta">Open Supervisor Portal →</span>
+          </div>
 
-      <button type="submit" id="login-btn">Sign In</button>
-    </form>
+          <div class="portal-card vendor animate-in delay-3" data-role="vendor" role="button" tabindex="0">
+            <div class="portal-top">
+              <span class="portal-badge">Admin Portal</span>
+              <span class="portal-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+              </span>
+            </div>
+            <h2>Vendor</h2>
+            <p>Create your shop or join as a co-vendor with an invite code to manage orders.</p>
+            <span class="portal-cta">Open Vendor Portal →</span>
+          </div>
+        </div>
+      </div>
+    </section>
 
-    <div id="status"></div>
+    <section id="how-it-works" class="section">
+      <div class="container">
+        <h2>How it Works</h2>
+        <p class="section-sub">A simple three-step workflow designed for busy tailoring shops and their customers.</p>
+        <div class="steps-grid">
+          <div class="step-box">
+            <span class="step-num">1</span>
+            <h3>Create Order &amp; QR Slip</h3>
+            <p>The vendor logs garment details, due date, and advance payment to generate a printable QR order slip.</p>
+          </div>
+          <div class="step-box">
+            <span class="step-num">2</span>
+            <h3>Scan &amp; Update Status</h3>
+            <p>Supervisors scan the slip to pull up the order instantly and keep stitching milestones up to date.</p>
+          </div>
+          <div class="step-box">
+            <span class="step-num">3</span>
+            <h3>Track Until Delivery</h3>
+            <p>Customers sign in to view live progress, balances, and delivery readiness without endless phone calls.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="about" class="section">
+      <div class="container about-grid">
+        <img
+          class="about-photo"
+          src="https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=1000&q=80"
+          alt="Tailoring studio fabrics and garments"
+        />
+        <div class="about-text">
+          <h2>About StitchTrack</h2>
+          <p>
+            Built to modernize traditional tailoring shops by replacing paper registers with role-based dashboards,
+            QR-code order tracking, and instant status clarity for vendors, supervisors, and customers.
+          </p>
+          <p>
+            Every order gets a unique digital record from fabric drop-off to final fitting—keeping balances, due dates,
+            and workshop progress transparent for everyone involved.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    StitchTrack &middot; <a href="./pages/terms.html">Terms &amp; Conditions</a>
+  </footer>
+
+  <!-- Role Sign-In / Sign-Up Modal -->
+  <div class="modal-backdrop" id="auth-modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button class="modal-close" id="modal-close" aria-label="Close">&times;</button>
+      <h3 id="modal-title">Customer Portal</h3>
+      <p class="modal-sub" id="modal-sub">Sign in or create a new account.</p>
+
+      <div class="mode-tabs" role="tablist">
+        <button type="button" class="mode-tab active" id="tab-signin" data-mode="signin">Sign In</button>
+        <button type="button" class="mode-tab" id="tab-signup" data-mode="signup">Sign Up (First Time)</button>
+      </div>
+
+      <form id="auth-form">
+        <div id="name-field-wrap" style="display: none;">
+          <label class="field-label" for="full-name">Full Name</label>
+          <input type="text" id="full-name" placeholder="Your name" />
+        </div>
+
+        <label class="field-label" for="identifier">Email or ID</label>
+        <input type="text" id="identifier" placeholder="you@example.com or SUP-04" required />
+        <p class="field-hint">Use an email address or any custom ID (3+ letters/numbers).</p>
+
+        <label class="field-label" for="password">Password</label>
+        <input type="password" id="password" placeholder="At least 6 characters" required />
+
+        <div id="shop-name-wrap" style="display: none;">
+          <label class="field-label" for="shop-name">Shop Name (First Vendor)</label>
+          <input type="text" id="shop-name" placeholder="e.g. Nice One Tailors" />
+          <p class="field-hint">Leave blank if you are joining an existing shop with an invite code.</p>
+        </div>
+
+        <div id="invite-code-wrap" style="display: none;">
+          <label class="field-label" for="invite-code" id="invite-code-label">Invite Code</label>
+          <input type="text" id="invite-code" placeholder="Enter shop invite code" />
+          <p class="field-hint" id="invite-code-hint">Enter the code shared by your shop vendor.</p>
+        </div>
+
+        <label class="terms-row" for="accept-terms">
+          <input type="checkbox" id="accept-terms" required />
+          <span>
+            I have read and agree to the
+            <a href="./pages/terms.html">Terms &amp; Conditions</a>.
+          </span>
+        </label>
+
+        <button type="submit" class="btn-primary" id="submit-btn">Sign In</button>
+      </form>
+
+      <!-- Google Sign-In stays Customer-only -->
+      <div id="customer-google-section" style="display: none;">
+        <div class="divider">or</div>
+        <button type="button" class="btn-google" id="google-btn">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+          </svg>
+          Continue with Google
+        </button>
+      </div>
+
+      <div id="status"></div>
+    </div>
   </div>
 
   <script type="module">
     import { auth, db } from "./js/firebase-config.js";
-    import { loginUser, redirectByRole, recordTermsAcceptance } from "./js/auth.js";
+    import {
+      loginUser,
+      registerUserWithRole,
+      loginWithGoogleCustomer,
+      redirectByRole,
+      recordTermsAcceptance
+    } from "./js/auth.js";
     import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    const form = document.getElementById("login-form");
-    const statusBox = document.getElementById("status");
-    const loginBtn = document.getElementById("login-btn");
+    const modalBackdrop = document.getElementById("auth-modal");
+    const modalClose = document.getElementById("modal-close");
+    const modalTitle = document.getElementById("modal-title");
+    const modalSub = document.getElementById("modal-sub");
+    const tabSignin = document.getElementById("tab-signin");
+    const tabSignup = document.getElementById("tab-signup");
+    const nameFieldWrap = document.getElementById("name-field-wrap");
+    const nameInput = document.getElementById("full-name");
+    const identifierInput = document.getElementById("identifier");
+    const shopNameWrap = document.getElementById("shop-name-wrap");
+    const shopNameInput = document.getElementById("shop-name");
+    const inviteCodeWrap = document.getElementById("invite-code-wrap");
+    const inviteCodeLabel = document.getElementById("invite-code-label");
+    const inviteCodeInput = document.getElementById("invite-code");
+    const inviteCodeHint = document.getElementById("invite-code-hint");
+    const customerGoogleSection = document.getElementById("customer-google-section");
+    const form = document.getElementById("auth-form");
+    const submitBtn = document.getElementById("submit-btn");
+    const googleBtn = document.getElementById("google-btn");
     const termsCheckbox = document.getElementById("accept-terms");
+    const statusBox = document.getElementById("status");
 
-    // If already signed in and has accepted terms, redirect straight to their role portal
+    let selectedRole = "client";
+    let authMode = "signin";
+
+    const roleLabels = {
+      client: "Customer",
+      supervisor: "Supervisor",
+      vendor: "Vendor"
+    };
+
+    function formatAuthError(err, mode = "signin") {
+      const raw = String(err?.code || err?.message || "").toLowerCase();
+
+      if (
+        raw.includes("invalid-credential") ||
+        raw.includes("wrong-password") ||
+        raw.includes("user-not-found") ||
+        raw.includes("invalid-login-credentials")
+      ) {
+        return "Invalid credentials. Check your email/ID and password, or use Sign Up (First Time).";
+      }
+      if (raw.includes("email-already-in-use")) {
+        return "This email or ID is already registered. Switch to Sign In.";
+      }
+      if (raw.includes("weak-password")) {
+        return "Password is too weak. Use at least 6 characters.";
+      }
+      if (raw.includes("invalid-email")) {
+        return "Enter a valid email address or ID (at least 3 letters/numbers).";
+      }
+      if (raw.includes("too-many-requests")) {
+        return "Too many attempts. Wait a moment and try again.";
+      }
+      if (raw.includes("network-request-failed")) {
+        return "Network error. Check your connection and try again.";
+      }
+      if (raw.includes("popup-closed-by-user")) {
+        return "Google sign-in was cancelled.";
+      }
+      if (raw.includes("unauthorized-domain")) {
+        return "This site domain is not authorized for Google sign-in.";
+      }
+      if (
+        raw.includes("registered as") ||
+        raw.includes("invite code") ||
+        raw.includes("shop name")
+      ) {
+        return err.message;
+      }
+
+      return mode === "signup"
+        ? "Could not create account. Please check your details and try again."
+        : "Invalid credentials. Please check your details and try again.";
+    }
+
+    function syncModalUI() {
+      const label = roleLabels[selectedRole];
+      const isSignup = authMode === "signup";
+      const isVendor = selectedRole === "vendor";
+      const isSupervisor = selectedRole === "supervisor";
+
+      modalTitle.textContent = `${label} ${isSignup ? "Sign Up" : "Sign In"}`;
+      modalSub.textContent = isSignup
+        ? isVendor
+          ? "First vendor? Enter a shop name. Joining a shop? Enter the vendor invite code."
+          : isSupervisor
+          ? "Enter your details and the supervisor invite code from your shop vendor."
+          : "Create a new customer account directly with an email or ID."
+        : `Sign in to your ${label.toLowerCase()} portal with email or ID.`;
+
+      tabSignin.classList.toggle("active", !isSignup);
+      tabSignup.classList.toggle("active", isSignup);
+
+      nameFieldWrap.style.display = isSignup ? "block" : "none";
+      nameInput.required = isSignup;
+
+      shopNameWrap.style.display = isSignup && isVendor ? "block" : "none";
+      shopNameInput.required = false;
+
+      inviteCodeWrap.style.display = isSignup && (isVendor || isSupervisor) ? "block" : "none";
+      inviteCodeInput.required = isSignup && isSupervisor;
+      inviteCodeLabel.textContent = isVendor ? "Vendor Invite Code (Co-Vendor)" : "Supervisor Invite Code";
+      inviteCodeHint.textContent = isVendor
+        ? "Optional if you are creating a brand-new shop above."
+        : "Required: ask your shop vendor for the current supervisor code.";
+
+      submitBtn.textContent = isSignup ? `Create ${label} Account` : "Sign In";
+      customerGoogleSection.style.display = selectedRole === "client" ? "block" : "none";
+    }
+
+    function openPortalModal(role) {
+      selectedRole = role;
+      authMode = "signin";
+      statusBox.className = "";
+      statusBox.style.display = "none";
+      shopNameInput.value = "";
+      inviteCodeInput.value = "";
+      syncModalUI();
+      modalBackdrop.classList.add("open");
+    }
+
+    function closeModal() {
+      modalBackdrop.classList.remove("open");
+    }
+
+    tabSignin.addEventListener("click", () => {
+      authMode = "signin";
+      statusBox.style.display = "none";
+      syncModalUI();
+    });
+
+    tabSignup.addEventListener("click", () => {
+      authMode = "signup";
+      statusBox.style.display = "none";
+      syncModalUI();
+    });
+
+    document.querySelectorAll(".portal-card").forEach((card) => {
+      card.addEventListener("click", () => openPortalModal(card.dataset.role));
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openPortalModal(card.dataset.role);
+        }
+      });
+    });
+
+    modalClose.addEventListener("click", closeModal);
+    modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalBackdrop) closeModal();
+    });
+
     onAuthStateChanged(auth, async (user) => {
       if (!user) return;
       const userSnap = await getDoc(doc(db, "users", user.uid));
@@ -135,26 +657,70 @@
       statusBox.style.display = "none";
 
       if (!termsCheckbox.checked) {
-        statusBox.textContent = "Please agree to the Terms & Conditions before signing in.";
+        statusBox.textContent = "Please agree to the Terms & Conditions first.";
         statusBox.className = "error";
         return;
       }
 
-      loginBtn.disabled = true;
-      loginBtn.textContent = "Signing in...";
-
-      const email = document.getElementById("email").value.trim();
+      const name = nameInput.value.trim();
+      const identifier = identifierInput.value.trim();
       const password = document.getElementById("password").value;
+      const shopName = shopNameInput.value.trim();
+      const inviteCode = inviteCodeInput.value.trim();
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = authMode === "signup" ? "Creating account..." : "Signing in...";
 
       try {
-        const profile = await loginUser(email, password);
-        await recordTermsAcceptance(profile.uid);
+        if (authMode === "signup") {
+          const profile = await registerUserWithRole(
+            name,
+            identifier,
+            password,
+            selectedRole,
+            true,
+            { shopName, inviteCode }
+          );
+          redirectByRole(profile.role);
+        } else {
+          const profile = await loginUser(identifier, password, selectedRole);
+          await recordTermsAcceptance(profile.uid);
+          redirectByRole(profile.role);
+        }
+      } catch (err) {
+        statusBox.textContent = formatAuthError(err, authMode);
+        statusBox.className = "error";
+        submitBtn.disabled = false;
+        syncModalUI();
+      }
+    });
+
+    googleBtn.addEventListener("click", async () => {
+      statusBox.className = "";
+      statusBox.style.display = "none";
+
+      if (selectedRole !== "client") {
+        statusBox.textContent = "Google Sign-In is only available for Customers.";
+        statusBox.className = "error";
+        return;
+      }
+      if (!termsCheckbox.checked) {
+        statusBox.textContent = "Please agree to the Terms & Conditions first.";
+        statusBox.className = "error";
+        return;
+      }
+
+      googleBtn.disabled = true;
+      statusBox.textContent = "Opening Google Sign-In...";
+      statusBox.className = "info";
+
+      try {
+        const profile = await loginWithGoogleCustomer(true);
         redirectByRole(profile.role);
       } catch (err) {
-        statusBox.textContent = `Login failed: ${err.message}`;
+        statusBox.textContent = formatAuthError(err, "signin");
         statusBox.className = "error";
-        loginBtn.disabled = false;
-        loginBtn.textContent = "Sign In";
+        googleBtn.disabled = false;
       }
     });
   </script>

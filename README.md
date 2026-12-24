@@ -5,14 +5,19 @@ Tailoring shop management web application built with Firebase Hosting, Firebase 
 - **Live App:** https://stitchtrack-786e6.web.app
 - **Firebase Project ID:** `stitchtrack-786e6`
 
-## Current Features (v1)
-- Role-based sign-in and dashboards (**Vendor**, **Supervisor**, **Client**)
-- Order creation, stage/billing updates, and Firestore persistence
-- Printable/scannable QR codes linking directly to order details
-- Customer update workflows via WhatsApp / SMS
+## Current Features
+- **Multi-Shop Architecture:** Shops are uniquely scoped by `shopId` and `shopName`, automatically stamped onto new customers and orders.
+- **Role-Based Portals:** Opening landing page with VTOP-style **Vendor**, **Supervisor**, and **Client** portals.
+- **Authentication & Guards:**
+  - Customer Google Sign-In (automatically assigned `client` role).
+  - Guarded Email/Custom ID + Password sign-in for Vendors and Supervisors, linked via `VND-` and `SUP-` invite codes.
+- **Order & Customer Workflow:** Order creation, stage progression, billing/balance updates, and Cloud Firestore persistence.
+- **QR & Updates:** Printable/scannable QR codes linking directly to order details, plus WhatsApp / SMS customer updates.
 
-## Project Structure (Current)
-- `index.html` & core JS/CSS assets
+## Project Structure
+- `index.html` — Opening landing page & portal selector
+- `pages/` — `vendor-dashboard.html`, `supervisor-dashboard.html`, `client-dashboard.html`, `order-details.html`, `terms.html`
+- `js/` — `firebase-config.js`, `auth.js`, `shops.js`, `customers.js`, `orders.js`, `qr-scanner.js`, and dashboard scripts
 - `firebase.json` & `.firebaserc` — Firebase Hosting configuration
 - `public/` — Static assets (images, logos, media)
 
@@ -22,7 +27,6 @@ Tailoring shop management web application built with Firebase Hosting, Firebase 
 3. Deploy hosting updates: `firebase deploy --only hosting`
 
 ## Planned v2 Roadmap
-- Opening landing page (`Home`, `How it Works`, `About Us`) with VTOP-style **Customer**, **Supervisor**, and **Vendor** portals
-- Customer self-service sign-up + Google Sign-In; guarded Email/Password sign-up/sign-in for Vendors and Supervisors
 - Direct WhatsApp/SMS buttons on the QR-scanned order detail page
 - Mobile card layout for the Vendor Order Book
+- Optional migration to Next.js / React + Tailwind CSS (`src/app/` structure with `.env.local` for server-side config)

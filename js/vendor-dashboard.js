@@ -3,6 +3,11 @@ import { requireAuth, logoutUser } from "./auth.js";
 import { db } from "./firebase-config.js";
 import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
+  getShopById,
+  rotateShopInviteCode,
+  updateShopName
+} from "./shops.js";
+import {
   createCustomer,
   getCustomers,
   updateCustomer,
@@ -23,6 +28,7 @@ const ALLOWED_ROLES = ["vendor"];
 let customersCache = [];
 let ordersCache = [];
 let currentVendorProfile = null;
+let currentShop = null;
 
 const alertBox = document.getElementById("global-alert");
 function showAlert(msg, isError = false) {
@@ -70,6 +76,119 @@ async function loadContactByRole(role, targetElId, prefixLabel) {
     el.textContent = `${prefixLabel}: Not available`;
   }
 }
+
+function renderShopCard() {
+  const nameDisplay = document.getElementById("shop-name-display");
+  const ownerMeta = document.getElementById("shop-owner-meta");
+  const nameInput = document.getElementById("shop-name-input");
+  const vendorCodeEl = document.getElementById("vendor-invite-code");
+  const supervisorCodeEl = document.getElementById("supervisor-invite-code");
+  const statusEl = document.getElementById("shop-status");
+
+  if (!currentShop) {
+    if (nameDisplay) nameDisplay.textContent = "No shop linked yet";
+    if (ownerMeta) ownerMeta.textContent = "";
+    if (vendorCodeEl) vendorCodeEl.textContent = "—";
+    if (supervisorCodeEl) supervisorCodeEl.textContent = "—";
+    if (statusEl) {
+      statusEl.textContent = "Sign out and sign up as a Vendor with a shop name to create a shop.";
+    }
+    return;
+  }
+
+  if (nameDisplay) nameDisplay.textContent = currentShop.name || "Untitled Shop";
+  if (nameInput && document.activeElement !== nameInput) {
+    nameInput.value = currentShop.name || "";
+  }
+  if (ownerMeta) {
+    const roleTag = currentVendorProfile?.isShopOwner ? "Founding Owner" : "Co-Vendor";
+    ownerMeta.textContent = `Shop ID: ${currentShop.shopId} · ${roleTag}`;
+  }
+  if (vendorCodeEl) vendorCodeEl.textContent = currentShop.vendorInviteCode || "—";
+  if (supervisorCodeEl) supervisorCodeEl.textContent = currentShop.supervisorInviteCode || "—";
+}
+
+async function initShopCard(profile) {
+  const statusEl = document.getElementById("shop-status");
+  if (!profile?.shopId) {
+    currentShop = null;
+    renderShopCard();
+    return;
+  }
+
+  try {
+    currentShop = await getShopById(profile.shopId);
+    renderShopCard();
+    if (!currentShop && statusEl) {
+      statusEl.textContent = "Shop record not found.";
+    }
+  } catch (err) {
+    if (statusEl) statusEl.textContent = `Could not load shop details: ${err.message}`;
+  }
+}
+
+document.getElementById("shop-rename-form")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const statusEl = document.getElementById("shop-status");
+  const nameInput = document.getElementById("shop-name-input");
+  const nextName = (nameInput?.value || "").trim();
+  if (!currentShop?.shopId || !nextName) return;
+
+  try {
+    await updateShopName(currentShop.shopId, nextName, currentVendorProfile?.uid || "");
+    currentShop.name = nextName;
+    renderShopCard();
+    if (statusEl) statusEl.textContent = "Shop name updated for all co-vendors and supervisors.";
+    showAlert("Shop name updated.");
+  } catch (err) {
+    if (statusEl) statusEl.textContent = `Could not update shop name: ${err.message}`;
+    showAlert(err.message, true);
+  }
+});
+
+document.getElementById("copy-vendor-code")?.addEventListener("click", async () => {
+  const code = currentShop?.vendorInviteCode || "";
+  if (!code) return;
+  await navigator.clipboard?.writeText(code);
+  const statusEl = document.getElementById("shop-status");
+  if (statusEl) statusEl.textContent = `Copied Co-Vendor invite code: ${code}`;
+});
+
+document.getElementById("copy-supervisor-code")?.addEventListener("click", async () => {
+  const code = currentShop?.supervisorInviteCode || "";
+  if (!code) return;
+  await navigator.clipboard?.writeText(code);
+  const statusEl = document.getElementById("shop-status");
+  if (statusEl) statusEl.textContent = `Copied Supervisor invite code: ${code}`;
+});
+
+document.getElementById("rotate-vendor-code")?.addEventListener("click", async () => {
+  if (!currentShop?.shopId) return;
+  try {
+    const nextCode = await rotateShopInviteCode(currentShop.shopId, "vendor", currentVendorProfile?.uid || "");
+    currentShop.vendorInviteCode = nextCode;
+    renderShopCard();
+    const statusEl = document.getElementById("shop-status");
+    if (statusEl) statusEl.textContent = "Rotated Co-Vendor invite code. Old code is no longer valid.";
+    showAlert("Co-Vendor invite code rotated.");
+  } catch (err) {
+    showAlert(err.message, true);
+  }
+});
+
+document.getElementById("rotate-supervisor-code")?.addEventListener("click", async () => {
+  if (!currentShop?.shopId) return;
+  try {
+    const nextCode = await rotateShopInviteCode(currentShop.shopId, "supervisor", currentVendorProfile?.uid || "");
+    currentShop.supervisorInviteCode = nextCode;
+    renderShopCard();
+    const statusEl = document.getElementById("shop-status");
+    if (statusEl) statusEl.textContent = "Rotated Supervisor invite code. Old code is no longer valid.";
+    showAlert("Supervisor invite code rotated.");
+  } catch (err) {
+    showAlert(err.message, true);
+  }
+});
 
 function buildCustomerMessageLinks(order) {
   const { name: customerName, phone: customerPhone } = getOrderCustomerInfo(order);
@@ -151,6 +270,7 @@ requireAuth(ALLOWED_ROLES, async (profile) => {
   document.getElementById("vendor-name").textContent = `Welcome, ${profile.name}`;
   await Promise.all([
     loadContactByRole("supervisor", "vendor-supervisor-contact", "Supervisor Contact"),
+    initShopCard(profile),
     refreshAllData()
   ]);
 });

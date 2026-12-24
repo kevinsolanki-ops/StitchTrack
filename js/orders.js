@@ -6,6 +6,7 @@ import {
   collection,
   doc,
   addDoc,
+  getDoc,
   getDocs,
   updateDoc,
   deleteDoc,
@@ -13,6 +14,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const ORDERS_COL = "orders";
+const USERS_COL = "users";
 
 export const ORDER_STATUSES = [
   "Pending",
@@ -60,7 +62,22 @@ function normalizeAmounts(totalAmount, advancePaid) {
   };
 }
 
-// Create a new tailoring order linked to a customer
+// Fetch the signed-in creator's shopId and shopName so orders are stamped automatically
+async function getUserShopInfo(uid) {
+  try {
+    const snap = await getDoc(doc(db, USERS_COL, uid));
+    if (!snap.exists()) return { shopId: "", shopName: "" };
+    const data = snap.data() || {};
+    return {
+      shopId: String(data.shopId || "").trim(),
+      shopName: String(data.shopName || "").trim()
+    };
+  } catch {
+    return { shopId: "", shopName: "" };
+  }
+}
+
+// Create a new tailoring order linked to a customer and stamped with the vendor's shop
 export async function createOrder({
   customerId,
   customerName,
@@ -70,7 +87,9 @@ export async function createOrder({
   dueDate,
   totalAmount,
   advancePaid = 0,
-  status = "Pending"
+  status = "Pending",
+  shopId = "",
+  shopName = ""
 }) {
   const user = requireSignedInUser();
 
@@ -89,6 +108,15 @@ export async function createOrder({
 
   const amounts = normalizeAmounts(totalAmount, advancePaid);
 
+  // Use passed-in shop info if provided, otherwise read automatically from users/{uid}
+  let resolvedShopId = String(shopId || "").trim();
+  let resolvedShopName = String(shopName || "").trim();
+  if (!resolvedShopId || !resolvedShopName) {
+    const profileShop = await getUserShopInfo(user.uid);
+    if (!resolvedShopId) resolvedShopId = profileShop.shopId;
+    if (!resolvedShopName) resolvedShopName = profileShop.shopName;
+  }
+
   const payload = {
     orderNumber: generateOrderNumber(),
     customerId,
@@ -100,6 +128,8 @@ export async function createOrder({
     dueDate,
     ...amounts,
     vendorId: user.uid,
+    shopId: resolvedShopId,
+    shopName: resolvedShopName,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp()
   };

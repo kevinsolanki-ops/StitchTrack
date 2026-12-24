@@ -6,6 +6,7 @@ import {
   collection,
   doc,
   addDoc,
+  getDoc,
   getDocs,
   updateDoc,
   deleteDoc,
@@ -15,6 +16,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const CUSTOMERS_COL = "customers";
+const USERS_COL = "users";
 
 function getCurrentVendorId() {
   const user = auth.currentUser;
@@ -24,8 +26,29 @@ function getCurrentVendorId() {
   return user.uid;
 }
 
-// Create a new customer with structured garment measurements
-export async function createCustomer({ name, phone, address = "", measurements = {} }) {
+async function getVendorShopInfo(uid) {
+  try {
+    const snap = await getDoc(doc(db, USERS_COL, uid));
+    if (!snap.exists()) return { shopId: "", shopName: "" };
+    const data = snap.data() || {};
+    return {
+      shopId: String(data.shopId || "").trim(),
+      shopName: String(data.shopName || "").trim()
+    };
+  } catch {
+    return { shopId: "", shopName: "" };
+  }
+}
+
+// Create a new customer with structured garment measurements and shop scoping
+export async function createCustomer({
+  name,
+  phone,
+  address = "",
+  measurements = {},
+  shopId = "",
+  shopName = ""
+}) {
   const vendorId = getCurrentVendorId();
   const cleanName = (name || "").trim();
   const cleanPhone = (phone || "").trim();
@@ -35,6 +58,14 @@ export async function createCustomer({ name, phone, address = "", measurements =
   }
   if (!cleanPhone) {
     throw new Error("Customer phone number is required.");
+  }
+
+  let resolvedShopId = String(shopId || "").trim();
+  let resolvedShopName = String(shopName || "").trim();
+  if (!resolvedShopId || !resolvedShopName) {
+    const profileShop = await getVendorShopInfo(vendorId);
+    if (!resolvedShopId) resolvedShopId = profileShop.shopId;
+    if (!resolvedShopName) resolvedShopName = profileShop.shopName;
   }
 
   const payload = {
@@ -48,6 +79,8 @@ export async function createCustomer({ name, phone, address = "", measurements =
       notes: (measurements.notes || "").trim()
     },
     vendorId,
+    shopId: resolvedShopId,
+    shopName: resolvedShopName,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp()
   };
@@ -56,10 +89,15 @@ export async function createCustomer({ name, phone, address = "", measurements =
   return { id: docRef.id, ...payload };
 }
 
-// Fetch all customers belonging to the logged-in vendor
+// Fetch all customers belonging to the vendor's shop (fallback to vendorId if unlinked)
 export async function getCustomers() {
   const vendorId = getCurrentVendorId();
-  const q = query(collection(db, CUSTOMERS_COL), where("vendorId", "==", vendorId));
+  const { shopId } = await getVendorShopInfo(vendorId);
+
+  const q = shopId
+    ? query(collection(db, CUSTOMERS_COL), where("shopId", "==", shopId))
+    : query(collection(db, CUSTOMERS_COL), where("vendorId", "==", vendorId));
+
   const snapshot = await getDocs(q);
 
   const customers = snapshot.docs.map((d) => ({
