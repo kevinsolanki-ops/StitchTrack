@@ -718,24 +718,30 @@ function renderOrdersTable() {
   });
 }
 
-// Pure DOM builder for printable tailoring job slip
+// Pure DOM builder for printable tailoring job slip (includes QR code)
 function printOrderSlip(orderId) {
   const o = ordersCache.find((x) => x.id === orderId);
   if (!o) return;
   const { name: customerName, phone: customerPhone, customer: cust } = getOrderCustomerInfo(o);
   const measureLines = cust ? getMeasureLines(cust.measurements) : [];
+  const orderUrl = getOrderDetailsUrl(o);
 
-  const slipWin = window.open("", "_blank", "width=480,height=640");
+  const slipWin = window.open("", "_blank", "width=480,height=720");
   if (!slipWin) {
     showAlert("Please allow pop-ups in your browser to print the tailoring slip.", true);
     return;
   }
 
   const doc = slipWin.document;
+  doc.open();
+  doc.write("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title></title></head><body></body></html>");
+  doc.close();
+
   doc.title = `Job Slip - ${o.orderNumber}`;
   doc.body.style.fontFamily = "system-ui, sans-serif";
   doc.body.style.padding = "20px";
   doc.body.style.lineHeight = "1.5";
+  doc.body.style.color = "#111827";
 
   const addLine = (parent, label, value) => {
     const div = doc.createElement("div");
@@ -750,13 +756,18 @@ function printOrderSlip(orderId) {
 
   const title = doc.createElement("h2");
   title.textContent = "StitchTrack — Tailoring Job Slip";
+  title.style.marginTop = "0";
   doc.body.appendChild(title);
 
   addLine(doc.body, "Order #", o.orderNumber);
   addLine(doc.body, "Customer", `${customerName} (${customerPhone || "N/A"})`);
   addLine(doc.body, "Garment", o.garmentType);
   addLine(doc.body, "Stage", o.status);
-  addLine(doc.body, "Due Date (DD-MM-YYYY)", o.dueDate ? `${formatDateDDMMYYYY(o.dueDate)} (DD-MM-YYYY)` : "TBD");
+  addLine(
+    doc.body,
+    "Due Date (DD-MM-YYYY)",
+    o.dueDate ? `${formatDateDDMMYYYY(o.dueDate)} (DD-MM-YYYY)` : "TBD"
+  );
 
   doc.body.appendChild(doc.createElement("hr"));
   addLine(doc.body, "Instructions", o.fabricNotes || "Standard");
@@ -781,8 +792,99 @@ function printOrderSlip(orderId) {
     `Total: ₹${o.totalAmount} | Paid: ₹${o.advancePaid} | Balance Due: ₹${o.balanceDue}`
   );
 
-  slipWin.focus();
-  slipWin.print();
+  const qrWrap = doc.createElement("div");
+  qrWrap.style.marginTop = "16px";
+  qrWrap.style.paddingTop = "12px";
+  qrWrap.style.borderTop = "1px dashed #9ca3af";
+  qrWrap.style.textAlign = "center";
+
+  const qrBox = doc.createElement("div");
+  qrBox.style.display = "inline-flex";
+  qrBox.style.justifyContent = "center";
+  qrBox.style.alignItems = "center";
+  qrWrap.appendChild(qrBox);
+
+  const qrCaption = doc.createElement("div");
+  qrCaption.textContent = `Scan to open Order ${o.orderNumber}`;
+  qrCaption.style.fontSize = "12px";
+  qrCaption.style.fontWeight = "600";
+  qrCaption.style.marginTop = "6px";
+  qrWrap.appendChild(qrCaption);
+
+  const qrLinkText = doc.createElement("div");
+  qrLinkText.textContent = orderUrl;
+  qrLinkText.style.fontSize = "10px";
+  qrLinkText.style.color = "#4b5563";
+  qrLinkText.style.wordBreak = "break-all";
+  qrWrap.appendChild(qrLinkText);
+
+  doc.body.appendChild(qrWrap);
+
+  let printed = false;
+  const triggerPrint = () => {
+    if (printed) return;
+    printed = true;
+    slipWin.focus();
+    setTimeout(() => slipWin.print(), 200);
+  };
+
+  const fallbackTimer = setTimeout(() => {
+    if (!qrBox.querySelector("canvas, img")) {
+      addLine(qrWrap, "QR Link", orderUrl);
+    }
+    triggerPrint();
+  }, 2500);
+
+  const renderQr = () => {
+    const QRCodeCtor = slipWin.QRCode || window.QRCode;
+    if (!QRCodeCtor) {
+      clearTimeout(fallbackTimer);
+      addLine(qrWrap, "QR Link", orderUrl);
+      triggerPrint();
+      return;
+    }
+
+    qrBox.innerHTML = "";
+    new QRCodeCtor(qrBox, {
+      text: orderUrl,
+      width: 148,
+      height: 148,
+      correctLevel: QRCodeCtor.CorrectLevel?.M ?? 1
+    });
+
+    let checks = 0;
+    const waitForQr = () => {
+      checks += 1;
+      const canvas = qrBox.querySelector("canvas");
+      const img = qrBox.querySelector("img");
+      const ready =
+        Boolean(canvas && canvas.width > 0) ||
+        Boolean(img && img.complete && img.naturalWidth > 0);
+
+      if (ready || checks >= 15) {
+        clearTimeout(fallbackTimer);
+        triggerPrint();
+      } else {
+        setTimeout(waitForQr, 60);
+      }
+    };
+    setTimeout(waitForQr, 80);
+  };
+
+  if (slipWin.QRCode || window.QRCode) {
+    renderQr();
+  } else {
+    const script = doc.createElement("script");
+    script.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+    script.async = true;
+    script.onload = renderQr;
+    script.onerror = () => {
+      clearTimeout(fallbackTimer);
+      addLine(qrWrap, "QR Link", orderUrl);
+      triggerPrint();
+    };
+    doc.head.appendChild(script);
+  }
 }
 
 document.getElementById("order-search").addEventListener("input", renderOrdersTable);
