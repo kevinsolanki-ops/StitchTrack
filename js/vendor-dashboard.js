@@ -718,7 +718,7 @@ function renderOrdersTable() {
   });
 }
 
-// Pure DOM builder for printable tailoring job slip (includes QR code)
+// Pure DOM builder for printable tailoring job slip (includes QR code as PNG image for PDF reliability)
 function printOrderSlip(orderId) {
   const o = ordersCache.find((x) => x.id === orderId);
   if (!o) return;
@@ -825,11 +825,37 @@ function printOrderSlip(orderId) {
     if (printed) return;
     printed = true;
     slipWin.focus();
-    setTimeout(() => slipWin.print(), 200);
+    setTimeout(() => slipWin.print(), 250);
+  };
+
+  const finalizeQrImage = () => {
+    const canvas = qrBox.querySelector("canvas");
+    if (canvas && canvas.width > 0) {
+      try {
+        const pngData = canvas.toDataURL("image/png");
+        const img = doc.createElement("img");
+        img.src = pngData;
+        img.width = 148;
+        img.height = 148;
+        img.alt = `QR code for ${o.orderNumber}`;
+        img.onload = triggerPrint;
+        qrBox.innerHTML = "";
+        qrBox.appendChild(img);
+        setTimeout(triggerPrint, 200);
+        return true;
+      } catch {
+        // Fall through to whatever QRCode rendered
+      }
+    }
+    const img = qrBox.querySelector("img");
+    if (img && img.complete && img.naturalWidth > 0) {
+      return true;
+    }
+    return false;
   };
 
   const fallbackTimer = setTimeout(() => {
-    if (!qrBox.querySelector("canvas, img")) {
+    if (!finalizeQrImage()) {
       addLine(qrWrap, "QR Link", orderUrl);
     }
     triggerPrint();
@@ -863,7 +889,11 @@ function printOrderSlip(orderId) {
 
       if (ready || checks >= 15) {
         clearTimeout(fallbackTimer);
-        triggerPrint();
+        if (canvas && canvas.width > 0) {
+          finalizeQrImage();
+        } else {
+          triggerPrint();
+        }
       } else {
         setTimeout(waitForQr, 60);
       }
