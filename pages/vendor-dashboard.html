@@ -210,6 +210,125 @@
     .alert-err { background: #fee2e2; color: #991b1b; display: block; }
     .muted { color: #6b7280; font-size: 0.82rem; }
     .actions { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+
+    /* ===== MOBILE CARD LAYOUT (phones only — desktop untouched) ===== */
+    @media (max-width: 768px) {
+      header {
+        padding: 0.85rem 1rem;
+      }
+      header h1 {
+        font-size: 1.05rem;
+      }
+      .header-right {
+        width: 100%;
+        gap: 0.5rem;
+        justify-content: space-between;
+      }
+      main {
+        margin: 1rem auto;
+        padding: 0 0.75rem 2.5rem;
+      }
+      .card {
+        padding: 1rem;
+      }
+      .shop-rename-form {
+        width: 100%;
+      }
+      .shop-rename-form input {
+        flex: 1;
+        width: 100%;
+      }
+      .tabs {
+        width: 100%;
+      }
+      .tab-btn {
+        flex: 1;
+        padding: 0.6rem 0.5rem;
+        font-size: 0.82rem;
+        text-align: center;
+      }
+      .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .toolbar input,
+      .toolbar select {
+        width: 100%;
+        min-width: 0;
+      }
+      .mini-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      /* Turn tables into stacked cards */
+      table,
+      thead,
+      tbody,
+      th,
+      td,
+      tr {
+        display: block;
+        width: 100%;
+      }
+      thead {
+        display: none;
+      }
+      tbody tr {
+        background: #f9fafb;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        padding: 0.85rem;
+        margin-bottom: 0.85rem;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+      }
+      tbody td {
+        border: none;
+        padding: 0.3rem 0;
+        text-align: left;
+      }
+      tbody td[colspan] {
+        text-align: center;
+        padding: 0.5rem 0;
+      }
+
+      /* Subtle mobile labels for Order Book columns */
+      #orders-tbody td:nth-child(1)::before { content: "Order"; }
+      #orders-tbody td:nth-child(2)::before { content: "Customer"; }
+      #orders-tbody td:nth-child(3)::before { content: "Garment & Due"; }
+      #orders-tbody td:nth-child(4)::before { content: "Billing"; }
+      #orders-tbody td:nth-child(5)::before { content: "Stage"; }
+      #orders-tbody td:nth-child(6)::before { content: "Actions"; }
+
+      /* Subtle mobile labels for Customer Directory columns */
+      #customers-tbody td:nth-child(1)::before { content: "Customer"; }
+      #customers-tbody td:nth-child(2)::before { content: "Saved Measurements"; }
+      #customers-tbody td:nth-child(3)::before { content: "Actions"; }
+
+      #orders-tbody td::before,
+      #customers-tbody td::before {
+        display: block;
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #6b7280;
+        margin-bottom: 0.15rem;
+      }
+      #orders-tbody td[colspan]::before,
+      #customers-tbody td[colspan]::before {
+        display: none;
+      }
+
+      #orders-tbody td:last-child,
+      #customers-tbody td:last-child {
+        margin-top: 0.45rem;
+        padding-top: 0.55rem;
+        border-top: 1px solid #e5e7eb;
+      }
+      .actions {
+        gap: 0.4rem;
+      }
+    }
   </style>
 </head>
 <body>
