@@ -18,7 +18,7 @@ import {
 const CUSTOMERS_COL = "customers";
 const USERS_COL = "users";
 
-function getCurrentVendorId() {
+function getCurrentUserId() {
   const user = auth.currentUser;
   if (!user) {
     throw new Error("You must be signed in to manage customers.");
@@ -40,7 +40,7 @@ async function getVendorShopInfo(uid) {
   }
 }
 
-// Create a new customer with structured garment measurements and shop scoping
+// Create a new customer scoped to the shop (keeps vendorId only as creator metadata)
 export async function createCustomer({
   name,
   phone,
@@ -49,7 +49,7 @@ export async function createCustomer({
   shopId = "",
   shopName = ""
 }) {
-  const vendorId = getCurrentVendorId();
+  const vendorId = getCurrentUserId();
   const cleanName = (name || "").trim();
   const cleanPhone = (phone || "").trim();
 
@@ -78,9 +78,10 @@ export async function createCustomer({
       kurta: measurements.kurta || {},
       notes: (measurements.notes || "").trim()
     },
-    vendorId,
     shopId: resolvedShopId,
     shopName: resolvedShopName,
+    createdByVendorId: vendorId,
+    vendorId,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp()
   };
@@ -89,14 +90,15 @@ export async function createCustomer({
   return { id: docRef.id, ...payload };
 }
 
-// Fetch all customers belonging to the vendor's shop (fallback to vendorId if unlinked)
+// Fetch customers by shopId so all vendors in the same shop see the full directory.
+// Falls back to vendorId only if the signed-in user has no shopId yet.
 export async function getCustomers() {
-  const vendorId = getCurrentVendorId();
-  const { shopId } = await getVendorShopInfo(vendorId);
+  const uid = getCurrentUserId();
+  const { shopId } = await getVendorShopInfo(uid);
 
   const q = shopId
     ? query(collection(db, CUSTOMERS_COL), where("shopId", "==", shopId))
-    : query(collection(db, CUSTOMERS_COL), where("vendorId", "==", vendorId));
+    : query(collection(db, CUSTOMERS_COL), where("vendorId", "==", uid));
 
   const snapshot = await getDocs(q);
 
@@ -111,7 +113,7 @@ export async function getCustomers() {
 
 // Update an existing customer's profile or measurements
 export async function updateCustomer(customerId, updates = {}) {
-  getCurrentVendorId();
+  getCurrentUserId();
   if (!customerId) {
     throw new Error("Customer ID is required for update.");
   }
@@ -125,7 +127,7 @@ export async function updateCustomer(customerId, updates = {}) {
 
 // Delete a customer record
 export async function deleteCustomer(customerId) {
-  getCurrentVendorId();
+  getCurrentUserId();
   if (!customerId) {
     throw new Error("Customer ID is required for deletion.");
   }

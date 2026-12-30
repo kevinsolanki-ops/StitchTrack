@@ -72,6 +72,7 @@
       border-radius: 12px;
       box-shadow: 0 2px 10px rgba(0,0,0,0.05);
     }
+    .card + .card { margin-top: 1.35rem; }
     .card h2 { margin: 0; font-size: 1.1rem; }
 
     .toolbar {
@@ -108,6 +109,17 @@
     .badge-Stitching { background: #e0e7ff; color: #3730a3; }
     .badge-Ready { background: #dcfce7; color: #166534; }
     .badge-Delivered { background: #f3f4f6; color: #374151; }
+
+    .cat-tag {
+      display: inline-block;
+      margin-left: 0.35rem;
+      padding: 0.12rem 0.45rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: #eef2ff;
+      color: #3730a3;
+    }
 
     .alert {
       padding: 0.75rem 1rem;
@@ -165,7 +177,7 @@
         min-width: 0;
       }
 
-      /* Turn Floor Work Queue table into stacked cards */
+      /* Turn tables into stacked cards */
       table,
       thead,
       tbody,
@@ -203,7 +215,11 @@
       #sup-orders-tbody td:nth-child(4)::before { content: "Current Stage"; }
       #sup-orders-tbody td:nth-child(5)::before { content: "Floor Actions"; }
 
-      #sup-orders-tbody td::before {
+      /* Subtle mobile labels for Customer Directory columns */
+      #sup-customers-tbody td:nth-child(1)::before { content: "Customer"; }
+      #sup-customers-tbody td:nth-child(2)::before { content: "Saved Measurements"; }
+
+      tbody td::before {
         display: block;
         font-size: 0.7rem;
         font-weight: 700;
@@ -212,7 +228,7 @@
         color: #6b7280;
         margin-bottom: 0.15rem;
       }
-      #sup-orders-tbody td[colspan]::before {
+      tbody td[colspan]::before {
         display: none;
       }
 
@@ -303,7 +319,47 @@
         </table>
       </div>
     </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <h2>Shop Customer Directory & Measurements</h2>
+        <div class="toolbar-controls">
+          <input type="text" id="sup-cust-search" placeholder="Search customer name or phone..." />
+          <select id="sup-cust-category">
+            <option value="ALL">All Categories</option>
+            <option value="Men">Men</option>
+            <option value="Women">Women</option>
+            <option value="Kids">Kids</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Customer</th>
+              <th>Saved Measurements</th>
+            </tr>
+          </thead>
+          <tbody id="sup-customers-tbody">
+            <tr><td colspan="2" class="muted">Loading customer directory...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </main>
+
+  <div id="sup-sizes-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); align-items:center; justify-content:center; padding:1rem; z-index:50;">
+    <div class="card" style="max-width:520px; width:100%; margin:0;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+        <h2 id="sup-sizes-title" style="margin:0;">Customer Measurements</h2>
+        <button type="button" id="sup-sizes-close" class="btn-secondary btn-sm">✕</button>
+      </div>
+      <div id="sup-sizes-meta" class="muted" style="margin-bottom:0.75rem;"></div>
+      <div id="sup-sizes-body" style="line-height:1.6; font-size:0.9rem;"></div>
+    </div>
+  </div>
 
   <div id="sup-qr-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); align-items:center; justify-content:center; padding:1rem; z-index:50;">
     <div class="card" style="max-width:380px; width:100%; margin:0; text-align:center;">

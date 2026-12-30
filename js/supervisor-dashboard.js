@@ -3,6 +3,7 @@ import { requireAuth, logoutUser } from "./auth.js";
 import { db } from "./firebase-config.js";
 import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getShopById } from "./shops.js";
+import { getCustomers } from "./customers.js";
 import {
   ORDER_STATUSES,
   getOrders,
@@ -13,6 +14,7 @@ import { openOrderQrScanner } from "./qr-scanner.js";
 const ALLOWED_ROLES = ["supervisor"];
 
 let ordersCache = [];
+let customersCache = [];
 let activeSupQrUrl = "";
 
 const alertBox = document.getElementById("global-alert");
@@ -24,12 +26,73 @@ function showAlert(msg, isError = false) {
   }, 4000);
 }
 
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function formatDateDDMMYYYY(isoDate) {
   if (!isoDate) return "";
   const parts = String(isoDate).trim().split("-");
   if (parts.length !== 3) return isoDate;
   const [year, month, day] = parts;
   return `${day}-${month}-${year}`;
+}
+
+function findOrderCustomer(order) {
+  if (order.customerId) {
+    const byId = customersCache.find((c) => c.id === order.customerId);
+    if (byId) return byId;
+  }
+  const phoneDigits = String(order.customerPhone || "").replace(/\D/g, "");
+  if (phoneDigits) {
+    const byPhone = customersCache.find(
+      (c) => String(c.phone || "").replace(/\D/g, "") === phoneDigits
+    );
+    if (byPhone) return byPhone;
+  }
+  return null;
+}
+
+function getMeasureLines(m = {}) {
+  const lines = [];
+  const fmt = (obj) =>
+    Object.entries(obj || {})
+      .filter(([, v]) => String(v || "").trim() !== "")
+      .map(([k, v]) => `${escapeHtml(k)}: ${escapeHtml(v)}"`)
+      .join(", ");
+
+  const sections = [
+    ["Shirt/Top", fmt(m.shirt)],
+    ["Trouser/Pant", fmt(m.trouser)],
+    ["Kurta", fmt(m.kurta)],
+    ["Blouse", fmt(m.blouse)],
+    ["Suit/Kameez/Gown", fmt(m.suit)],
+    ["Salwar/Palazzo/Skirt/Lehenga", fmt(m.bottom)],
+    ["Blazer/Jacket/Sherwani", fmt(m.outerwear)]
+  ];
+
+  sections.forEach(([label, text]) => {
+    if (text) lines.push({ label, text });
+  });
+  if (m.notes) lines.push({ label: "Note", text: escapeHtml(m.notes) });
+  return lines;
+}
+
+function formatMeasureSummary(m = {}) {
+  const lines = getMeasureLines(m);
+  if (!lines.length) return `<span class="muted">No measurements saved</span>`;
+  return lines
+    .map((item) =>
+      item.label === "Note"
+        ? `<span class="muted">Note: ${item.text}</span>`
+        : `<strong>${escapeHtml(item.label)}:</strong> ${item.text}`
+    )
+    .join("<br>");
 }
 
 async function loadShopBadge(profile) {
@@ -68,7 +131,7 @@ async function loadContactByRole(role, targetElId, prefixLabel) {
 }
 
 document.getElementById("logout-btn").addEventListener("click", () => logoutUser());
-document.getElementById("refresh-btn").addEventListener("click", () => loadFloorQueue());
+document.getElementById("refresh-btn").addEventListener("click", () => loadFloorData());
 document.getElementById("scan-qr-btn").addEventListener("click", () => openOrderQrScanner());
 
 requireAuth(ALLOWED_ROLES, async (profile) => {
@@ -77,7 +140,7 @@ requireAuth(ALLOWED_ROLES, async (profile) => {
   await Promise.all([
     loadShopBadge(profile),
     loadContactByRole("vendor", "vendor-contact", "Shop Contact"),
-    loadFloorQueue()
+    loadFloorData()
   ]);
 });
 
@@ -93,13 +156,29 @@ function getSupervisorTargetDate(customerDueDate) {
   return shiftDateStr(customerDueDate, -1);
 }
 
-async function loadFloorQueue() {
-  try {
-    ordersCache = await getOrders();
+async function loadFloorData() {
+  const [ordersResult, customersResult] = await Promise.allSettled([
+    getOrders(),
+    getCustomers()
+  ]);
+
+  if (ordersResult.status === "fulfilled") {
+    ordersCache = ordersResult.value;
     updateFloorStats();
     renderFloorQueue();
-  } catch (err) {
-    showAlert(`Failed to load floor queue: ${err.message}`, true);
+  } else {
+    showAlert(`Failed to load floor queue: ${ordersResult.reason?.message || "Unknown error"}`, true);
+  }
+
+  if (customersResult.status === "fulfilled") {
+    customersCache = customersResult.value;
+    renderCustomerDirectory();
+  } else {
+    const tbody = document.getElementById("sup-customers-tbody");
+    if (tbody) {
+      tbody.innerHTML = `<tr><td colspan="2" class="muted">Could not load customer directory (check Firestore rules for supervisor reads).</td></tr>`;
+    }
+    showAlert(`Customer directory unavailable: ${customersResult.reason?.message || "Permission denied"}`, true);
   }
 }
 
@@ -125,6 +204,37 @@ function getNextStage(currentStage) {
   return ORDER_STATUSES[idx + 1];
 }
 
+// Sizes modal for quick reference from Floor Work Queue
+const sizesModal = document.getElementById("sup-sizes-modal");
+const sizesTitle = document.getElementById("sup-sizes-title");
+const sizesMeta = document.getElementById("sup-sizes-meta");
+const sizesBody = document.getElementById("sup-sizes-body");
+
+function closeSizesModal() {
+  sizesModal.style.display = "none";
+}
+
+document.getElementById("sup-sizes-close").addEventListener("click", closeSizesModal);
+sizesModal.addEventListener("click", (e) => {
+  if (e.target === sizesModal) closeSizesModal();
+});
+
+function openSizesModal(order) {
+  const cust = findOrderCustomer(order);
+  const name = cust?.name || order.customerName || "Customer";
+  const phone = cust?.phone || order.customerPhone || "N/A";
+  const category = cust?.category || "Men";
+  const address = cust?.address ? ` · ${cust.address}` : "";
+
+  sizesTitle.textContent = `Sizes — ${name}`;
+  sizesMeta.textContent = `Order ${order.orderNumber || order.id} · ${phone} · ${category}${address}`;
+  sizesBody.innerHTML = cust
+    ? formatMeasureSummary(cust.measurements)
+    : `<span class="muted">No matching customer profile found in directory.</span>`;
+  sizesModal.style.display = "flex";
+}
+
+// QR modal
 const qrModal = document.getElementById("sup-qr-modal");
 const qrBox = document.getElementById("sup-qr-box");
 const qrLinkText = document.getElementById("sup-qr-link");
@@ -254,32 +364,35 @@ function renderFloorQueue() {
     return `
       <tr>
         <td>
-          <strong>${o.orderNumber || o.id}</strong><br>
-          <span class="muted" style="${floorStyle}">Floor Target: ${floorLabel}</span>
+          <strong>${escapeHtml(o.orderNumber || o.id)}</strong><br>
+          <span class="muted" style="${floorStyle}">Floor Target: ${escapeHtml(floorLabel)}</span>
         </td>
         <td>
-          <strong>${o.customerName || "Customer"}</strong><br>
-          <span class="muted">${o.customerPhone || ""}</span>
+          <strong>${escapeHtml(o.customerName || "Customer")}</strong><br>
+          <span class="muted">${escapeHtml(o.customerPhone || "")}</span>
         </td>
         <td>
-          <strong>${o.garmentType || "Garment"}</strong>
-          ${o.fabricNotes ? `<br><span class="muted">${o.fabricNotes}</span>` : `<br><span class="muted">No special notes</span>`}
+          <strong>${escapeHtml(o.garmentType || "Garment")}</strong>
+          ${o.fabricNotes
+            ? `<br><span class="muted">${escapeHtml(o.fabricNotes)}</span>`
+            : `<br><span class="muted">No special notes</span>`}
         </td>
         <td>
-          <span class="badge badge-${badgeKey}">${o.status}</span><br>
-          <select data-sup-stage="${o.id}" style="margin-top:0.35rem; padding:0.3rem; font-size:0.8rem;">
+          <span class="badge badge-${escapeHtml(badgeKey)}">${escapeHtml(o.status)}</span><br>
+          <select data-sup-stage="${escapeHtml(o.id)}" style="margin-top:0.35rem; padding:0.3rem; font-size:0.8rem;">
             ${ORDER_STATUSES.map((st) =>
-              `<option value="${st}" ${st === o.status ? "selected" : ""}>${st}</option>`
+              `<option value="${escapeHtml(st)}" ${st === o.status ? "selected" : ""}>${escapeHtml(st)}</option>`
             ).join("")}
           </select>
         </td>
         <td>
           <div class="actions">
             ${nextStage
-              ? `<button class="btn-primary btn-sm" data-advance-order="${o.id}" data-next-stage="${nextStage}">Move → ${nextStage}</button>`
+              ? `<button class="btn-primary btn-sm" data-advance-order="${escapeHtml(o.id)}" data-next-stage="${escapeHtml(nextStage)}">Move → ${escapeHtml(nextStage)}</button>`
               : `<span class="muted">Completed</span>`
             }
-            <button type="button" class="btn-secondary btn-sm" data-sup-qr="${o.id}">QR</button>
+            <button type="button" class="btn-secondary btn-sm" data-sup-sizes="${escapeHtml(o.id)}">Sizes</button>
+            <button type="button" class="btn-secondary btn-sm" data-sup-qr="${escapeHtml(o.id)}">QR</button>
           </div>
         </td>
       </tr>
@@ -291,7 +404,7 @@ function renderFloorQueue() {
       try {
         await updateOrderStatus(sel.dataset.supStage, sel.value);
         showAlert(`Stage updated to "${sel.value}".`);
-        await loadFloorQueue();
+        await loadFloorData();
       } catch (err) {
         showAlert(err.message, true);
       }
@@ -303,10 +416,17 @@ function renderFloorQueue() {
       try {
         await updateOrderStatus(btn.dataset.advanceOrder, btn.dataset.nextStage);
         showAlert(`Moved order to "${btn.dataset.nextStage}".`);
-        await loadFloorQueue();
+        await loadFloorData();
       } catch (err) {
         showAlert(err.message, true);
       }
+    });
+  });
+
+  tbody.querySelectorAll("[data-sup-sizes]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const order = ordersCache.find((item) => item.id === btn.dataset.supSizes);
+      if (order) openSizesModal(order);
     });
   });
 
@@ -318,6 +438,42 @@ function renderFloorQueue() {
   });
 }
 
+function renderCustomerDirectory() {
+  const term = (document.getElementById("sup-cust-search")?.value || "").trim().toLowerCase();
+  const catFilter = document.getElementById("sup-cust-category")?.value || "ALL";
+
+  const filtered = customersCache.filter((c) => {
+    const cat = c.category || "Men";
+    const matchesCat = catFilter === "ALL" || cat === catFilter;
+    const matchesTerm =
+      (c.name || "").toLowerCase().includes(term) ||
+      (c.phone || "").toLowerCase().includes(term) ||
+      (c.address || "").toLowerCase().includes(term);
+    return matchesCat && matchesTerm;
+  });
+
+  const tbody = document.getElementById("sup-customers-tbody");
+  if (!tbody) return;
+
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="2" class="muted">No matching customers in this shop directory.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map((c) => `
+    <tr>
+      <td>
+        <strong>${escapeHtml(c.name || "Customer")}</strong><span class="cat-tag">${escapeHtml(c.category || "Men")}</span><br>
+        <span class="muted">${escapeHtml(c.phone || "")}</span>
+        ${c.address ? `<br><span class="muted">${escapeHtml(c.address)}</span>` : ""}
+      </td>
+      <td>${formatMeasureSummary(c.measurements)}</td>
+    </tr>
+  `).join("");
+}
+
 document.getElementById("sup-search").addEventListener("input", renderFloorQueue);
 document.getElementById("sup-stage-filter").addEventListener("change", renderFloorQueue);
 document.getElementById("sup-due-filter").addEventListener("change", renderFloorQueue);
+document.getElementById("sup-cust-search").addEventListener("input", renderCustomerDirectory);
+document.getElementById("sup-cust-category").addEventListener("change", renderCustomerDirectory);
