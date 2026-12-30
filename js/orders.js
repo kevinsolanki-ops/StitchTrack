@@ -10,6 +10,8 @@ import {
   getDocs,
   updateDoc,
   deleteDoc,
+  query,
+  where,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -62,18 +64,19 @@ function normalizeAmounts(totalAmount, advancePaid) {
   };
 }
 
-// Fetch the signed-in creator's shopId and shopName so orders are stamped automatically
+// Fetch the signed-in user's role, shopId, and shopName
 async function getUserShopInfo(uid) {
   try {
     const snap = await getDoc(doc(db, USERS_COL, uid));
-    if (!snap.exists()) return { shopId: "", shopName: "" };
+    if (!snap.exists()) return { role: "", shopId: "", shopName: "" };
     const data = snap.data() || {};
     return {
+      role: String(data.role || "").trim(),
       shopId: String(data.shopId || "").trim(),
       shopName: String(data.shopName || "").trim()
     };
   } catch {
-    return { shopId: "", shopName: "" };
+    return { role: "", shopId: "", shopName: "" };
   }
 }
 
@@ -108,7 +111,6 @@ export async function createOrder({
 
   const amounts = normalizeAmounts(totalAmount, advancePaid);
 
-  // Use passed-in shop info if provided, otherwise read automatically from users/{uid}
   let resolvedShopId = String(shopId || "").trim();
   let resolvedShopName = String(shopName || "").trim();
   if (!resolvedShopId || !resolvedShopName) {
@@ -138,10 +140,23 @@ export async function createOrder({
   return { id: docRef.id, ...payload };
 }
 
-// Fetch orders (Firestore rules already restrict what each role is allowed to read)
+// Fetch orders scoped to shopId for vendors/supervisors, or by customerPhone for clients
 export async function getOrders() {
-  requireSignedInUser();
-  const snapshot = await getDocs(collection(db, ORDERS_COL));
+  const user = requireSignedInUser();
+  const profile = await getUserShopInfo(user.uid);
+
+  let q;
+  if (profile.role === "client") {
+    const phone = String(user.phoneNumber || "").trim();
+    if (!phone) return [];
+    q = query(collection(db, ORDERS_COL), where("customerPhone", "==", phone));
+  } else if (profile.shopId) {
+    q = query(collection(db, ORDERS_COL), where("shopId", "==", profile.shopId));
+  } else {
+    q = query(collection(db, ORDERS_COL), where("vendorId", "==", user.uid));
+  }
+
+  const snapshot = await getDocs(q);
 
   const orders = snapshot.docs.map((d) => ({
     id: d.id,

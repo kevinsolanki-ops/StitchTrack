@@ -60,11 +60,15 @@ function getOrderDetailsUrl(order) {
   return `${window.location.origin}/pages/order-details.html?id=${encodeURIComponent(order.id)}`;
 }
 
-async function loadContactByRole(role, targetElId, prefixLabel) {
+async function loadContactByRole(role, targetElId, prefixLabel, shopId = "") {
   const el = document.getElementById(targetElId);
   if (!el) return;
   try {
-    const q = query(collection(db, "users"), where("role", "==", role));
+    const constraints = [where("role", "==", role)];
+    if (shopId) {
+      constraints.push(where("shopId", "==", shopId));
+    }
+    const q = query(collection(db, "users"), ...constraints);
     const snap = await getDocs(q);
     const match = snap.docs
       .map((d) => d.data())
@@ -269,7 +273,7 @@ requireAuth(ALLOWED_ROLES, async (profile) => {
   currentVendorProfile = profile;
   document.getElementById("vendor-name").textContent = `Welcome, ${profile.name}`;
   await Promise.all([
-    loadContactByRole("supervisor", "vendor-supervisor-contact", "Supervisor Contact"),
+    loadContactByRole("supervisor", "vendor-supervisor-contact", "Supervisor Contact", profile.shopId || ""),
     initShopCard(profile),
     refreshAllData()
   ]);
